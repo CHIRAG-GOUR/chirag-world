@@ -1,0 +1,3 @@
+# build inputs only; the site needs public/ and src/
+assets/
+docs/

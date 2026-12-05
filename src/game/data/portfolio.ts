@@ -89,7 +89,12 @@ export type Project = {
   repo?: string;
   live?: string;
   notes?: string; // honest caveats (AI-assisted, README boilerplate, …)
+  media?: Media[]; // real captures from the live product / repository (public/projects/<id>/)
 };
+
+/** Real project media only: live-site captures, repository assets, the project's own videos. */
+export type Media = { kind: 'image' | 'video'; src: string; caption: string; poster?: string; portrait?: boolean };
+const shot = (id: string, n: number, caption: string): Media => ({ kind: 'image', src: `/projects/${id}/shot-${n}.webp`, caption });
 
 const gh = (r: string) => `https://github.com/CHIRAG-GOUR/${r}`;
 
@@ -106,6 +111,11 @@ export const projects: Project[] = [
     repo: gh('Olympiad-Activities'),
     live: 'https://the-olympiad-dashboard.web.app/',
     notes: 'Features listed are those proven by the codebase dependencies.',
+    media: [
+      shot('olympiad', 1, 'Live: sign-in with Super Admin, Teacher and Student roles'),
+      shot('olympiad', 2, 'Live: student dashboard (public demo account)'),
+      shot('olympiad', 3, 'Live: candidate examination hall'),
+    ],
   },
   {
     id: 'podcast',
@@ -120,6 +130,7 @@ export const projects: Project[] = [
     stack: ['Next.js', 'TypeScript', 'Gemini API', 'FFmpeg', 'WaveSurfer.js', 'Firebase Functions', 'Zustand'],
     repo: gh('Podcast-Tool-New'),
     live: 'https://podcast-tool-new.vercel.app',
+    media: [shot('podcast', 1, 'Live deployment: topic-to-podcast creation screen')],
   },
   {
     id: 'zeeprep',
@@ -131,6 +142,8 @@ export const projects: Project[] = [
     features: ['Assessments with audio and video', 'Diagnostic performance reports', 'Leaderboards and study resources', 'File-based navigation (Expo Router)', 'Secure session storage'],
     stack: ['React Native', 'Expo', 'TypeScript', 'Firebase', 'TanStack Query', 'Zustand'],
     repo: gh('ZeePrep-MobileApp'),
+    media: [{ kind: 'image', src: '/projects/zeeprep/icon.webp', caption: 'App launcher icon (from the repository)' }],
+    notes: 'Mobile app without a public build; the repository holds the source and app icons only.',
   },
   {
     id: 'sat-reports',
@@ -144,6 +157,12 @@ export const projects: Project[] = [
     features: ['Multipart Excel upload', 'AI summaries via Gemini', 'Handlebars report template', 'Headless-Chrome PDF rendering', 'React (Vite) client'],
     stack: ['Node.js', 'Express', 'Gemini API', 'Puppeteer', 'Handlebars', 'React', 'Vite'],
     repo: gh('SatPdfMaker'),
+    media: [
+      { kind: 'image', src: '/projects/sat-reports/report-front.webp', caption: 'Generated report: cover page (from the repository)', portrait: true },
+      { kind: 'image', src: '/projects/sat-reports/report-back.webp', caption: 'Generated report: back page (from the repository)', portrait: true },
+    ],
+    live: 'https://sat-pdf-maker.vercel.app',
+    notes: 'The hosted client returned a server error when last checked; report pages are the real generated output.',
   },
   {
     id: 'skippi',
@@ -156,6 +175,7 @@ export const projects: Project[] = [
     stack: ['React', 'TypeScript', 'React Three Fiber', 'Zustand', 'Recharts', 'Firebase Hosting'],
     repo: gh('POA-Skippi'),
     live: 'https://poa-skippi.web.app',
+    media: [shot('skippi', 1, 'Live: the 3D island landing'), shot('skippi', 2, 'Live: choosing a grade group')],
   },
   {
     id: 'story-sprint',
@@ -168,6 +188,7 @@ export const projects: Project[] = [
     stack: ['React', 'TypeScript', 'React Three Fiber', 'jsPDF', 'html2canvas', 'Framer Motion'],
     repo: gh('POA-StorySprint'),
     live: 'https://poa-story-sprint.vercel.app',
+    media: [shot('story-sprint', 1, 'Live: welcome to Story Island')],
   },
   {
     id: 'eat-better',
@@ -181,6 +202,12 @@ export const projects: Project[] = [
     repo: gh('Eat-Better-Internship'),
     live: 'https://eat-better-internship.web.app/1.1',
     notes: 'README is a template; features are those proven by the dependencies.',
+    media: [
+      { kind: 'video', src: '/projects/eat-better/explainer.mp4', poster: '/projects/eat-better/explainer-poster.webp', caption: 'Chapter explainer video (from the repository)' },
+      shot('eat-better', 1, 'Live: chapter 1.1, About the Company'),
+      shot('eat-better', 2, 'Live: meet the company'),
+      shot('eat-better', 3, 'Live: business-model notes'),
+    ],
   },
   {
     id: 'salty',
@@ -192,6 +219,12 @@ export const projects: Project[] = [
     features: ['Five modules with glossaries', 'Experiential activities', 'Two capstone projects', 'Light and dark themes'],
     stack: ['HTML', 'CSS', 'JavaScript', 'Tailwind'],
     repo: gh('SaltyRevamp'),
+    media: [
+      shot('salty', 1, 'Live: internship overview'),
+      shot('salty', 2, 'Live: experiential activity, product cost calculator'),
+      { kind: 'image', src: '/projects/salty/chapter-art.webp', caption: 'Chapter art (from the repository)' },
+    ],
+    live: 'https://chirag-gour.github.io/SaltyRevamp/Overview.html',
   },
   {
     id: 'physics',
@@ -204,18 +237,52 @@ export const projects: Project[] = [
     stack: ['React', 'Three.js', 'React Three Fiber', 'Theatre.js', 'Groq SDK', 'GSAP'],
     repo: gh('physicsmotion2'),
     live: 'https://physicsmotion2.vercel.app',
+    media: [shot('physics', 1, 'Live: Chapter 1, Motion'), shot('physics', 2, 'Live: motion concepts lesson'), shot('physics', 3, 'Live: think-and-act prompt')],
   },
   {
     id: 'mood-mirror',
     name: 'Mood Mirror',
     kind: 'ai',
     tagline: 'In-browser expression detection for public speaking practice.',
-    overview: 'Runs facial expression recognition entirely in the browser to give speakers feedback.',
+    overview: 'Uses the camera and in-browser AI to detect facial expressions and identify emotions in real time, reflecting the mood back with friendly suggestions and a light joke.',
     role: 'Builder',
     features: ['On-device face and expression detection (face-api.js)', 'No server round trips'],
     stack: ['React', 'face-api.js', 'Framer Motion'],
     repo: gh('Mood-Mirror-2026'),
     live: 'https://mood-mirror-2026.vercel.app',
+    media: [shot('mood-mirror', 1, 'Live: what Mood Mirror is'), shot('mood-mirror', 2, 'Live: the mirror waiting for the camera')],
+  },
+
+  {
+    id: 'minty',
+    name: 'Minty Finance',
+    kind: 'mobile',
+    tagline: 'Investment practice for students, with virtual money.',
+    overview: 'An Android investment-practice app for students: virtual money, real market data.',
+    role: 'Builder',
+    features: ['Virtual money, real market data', 'Phone authentication', 'Published legal, privacy and data-safety hub'],
+    stack: ['React Native', 'Expo', 'TypeScript'],
+    repo: gh('Minty-Finance'),
+    live: 'https://chirag-gour.github.io/Minty-Finance/',
+    media: [
+      { kind: 'image', src: '/projects/minty/icon.webp', caption: 'App launcher icon (from the repository)' },
+      shot('minty', 1, 'Live: legal and compliance hub'),
+    ],
+    notes: 'The public site is the app\'s legal and compliance hub; the app itself ships on Android.',
+  },
+  {
+    id: 'celestial',
+    name: 'Mangalyaan · Mars Orbiter Mission Simulator',
+    kind: '3d',
+    tagline: 'Command a Mars launch, from vehicle assembly to orbit.',
+    overview: 'Assemble the launch vehicle, run the engineering checks, poll every department, authorise the launch and fly the mission to Mars orbit.',
+    role: 'Builder (AI-assisted)',
+    features: ['Launch-vehicle assembly', 'Engineering checks and department polls', 'Launch authorisation and flight to Mars orbit'],
+    stack: ['React', 'TypeScript', 'React Three Fiber', 'Vite'],
+    repo: gh('Mangalyan-India'),
+    live: 'https://mangalyan-india.vercel.app',
+    media: [shot('celestial', 1, 'Live: mission briefing')],
+    notes: 'Built with the Lovable AI app builder, as its README shows.',
   },
 ];
 

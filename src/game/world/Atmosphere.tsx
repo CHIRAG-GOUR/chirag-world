@@ -38,15 +38,26 @@ export function Lighting() {
     }
   }, [q.shadows]);
 
-  // keep a tight shadow frustum centred on the player (texel-snapped to avoid shimmering)
+  // Tight shadow frustum that follows the player. To stop shadow edges crawling, the centre is snapped to
+  // whole shadow-map texels *in light space* (the light is tilted, so world-XZ snapping is not enough).
+  const snap = useRef({ basis: new THREE.Matrix4(), inv: new THREE.Matrix4(), v: new THREE.Vector3() });
+  useEffect(() => {
+    const { basis, inv } = snap.current;
+    const z = SUN_DIR.clone().negate(), x = new THREE.Vector3(0, 1, 0).cross(z).normalize(), y = z.clone().cross(x);
+    basis.makeBasis(x, y, z);
+    inv.copy(basis).invert();
+  }, []);
   useFrame(() => {
     const l = sun.current;
     if (!l) return;
-    const p = runtime.position;
-    const texel = 70 / (q.shadows || 1024);
-    const cx = Math.round(p.x / texel) * texel, cz = Math.round(p.z / texel) * texel;
-    l.target.position.set(cx, 0, cz);
-    l.position.set(cx + SUN_DIR.x * 120, SUN_DIR.y * 120, cz + SUN_DIR.z * 120);
+    const { basis, inv, v } = snap.current;
+    const texel = 140 / (q.shadows || 1024);           // frustum is 140 m wide
+    v.copy(runtime.position).applyMatrix4(inv);          // into light space
+    v.x = Math.round(v.x / texel) * texel;
+    v.y = Math.round(v.y / texel) * texel;
+    v.applyMatrix4(basis);                               // back to world, now texel-aligned
+    l.target.position.copy(v);
+    l.position.copy(v).addScaledVector(SUN_DIR, 120);
     l.target.updateMatrixWorld();
   });
 

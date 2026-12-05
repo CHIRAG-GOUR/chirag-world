@@ -46,9 +46,9 @@ export default function Player() {
     return () => { controllerRef.current = null; world.removeCharacterController(c); };
   }, [world]);
 
-  const state = useRef({ vel: new THREE.Vector3(), speed: 0, vy: 0, coyote: 0, buffer: 0, jumpHeld: false, airTime: 0 });
+  const state = useRef({ vel: new THREE.Vector3(), speed: 0, runHeld: 0, vy: 0, coyote: 0, buffer: 0, jumpHeld: false, airTime: 0 });
 
-  // CapsLock toggles a relaxed walk (GTA-style); mirrors the OS caps state so it never gets out of sync
+  // CapsLock flips the default gait to running; mirrors the OS caps state so it never gets out of sync
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (e.code === 'CapsLock') runtime.walkMode = e.getModifierState('CapsLock'); };
     window.addEventListener('keydown', onKey);
@@ -110,9 +110,13 @@ export default function Player() {
     const wishZ = -Math.sin(yaw) * ix - Math.cos(yaw) * -iz;
     const sprint = k.sprint || touch.sprint;
     const touching = Math.hypot(touch.move.x, touch.move.y) > 0.05;
-    // gait: CapsLock = relaxed walk, default = jog, Shift = sprint; a half-pushed stick walks
-    let gait = runtime.walkMode ? GAIT.walk : sprint ? GAIT.sprint : GAIT.jog;
-    if (touching && !sprint) gait = mag < 0.55 ? GAIT.walk * Math.max(0.35, mag / 0.55) : GAIT.jog;
+    // gait: W = relaxed walk, Shift = run (CapsLock flips the default), Shift held ~1.5 s = sprint;
+    // on touch a half-pushed stick walks, a full push runs, the edge sprints
+    // Shift: jog, keep holding ~1.5 s: run, ~4 s: sprint (CapsLock flips walk/jog as the default)
+    s.runHeld = sprint && mag > 0.05 ? s.runHeld + dt : 0;
+    const running = sprint !== runtime.walkMode;
+    let gait = !running ? GAIT.walk : s.runHeld > 4 ? GAIT.sprint : s.runHeld > 1.5 ? GAIT.run : GAIT.jog;
+    if (touching) gait = touch.sprint ? GAIT.run : mag < 0.6 ? GAIT.walk * Math.max(0.4, mag / 0.6) : GAIT.jog;
     const grounded = runtime.grounded;
 
     // ---- facing: the body turns toward where he is going; he never slides sideways
@@ -122,7 +126,7 @@ export default function Player() {
     if (mag > 0.05) {
       const want = Math.atan2(wishX, wishZ);
       const diff = wrap(want - runtime.facing);
-      const fast = smoothstep(GAIT.jog, GAIT.sprint, s.speed);
+      const fast = smoothstep(GAIT.jog, GAIT.run, s.speed);
       const maxTurn = s.speed < 0.3 ? TUNING.turnStill : TUNING.turnWalk + (TUNING.turnSprint - TUNING.turnWalk) * fast;
       // eased approach: quick for big corrections, gentle for small ones (no snapping, no jitter)
       const step = Math.sign(diff) * Math.min(Math.abs(diff), maxTurn * dt, Math.abs(diff) * Math.min(1, 10 * dt) + 0.6 * dt);
@@ -136,7 +140,7 @@ export default function Player() {
     // ---- speed along the facing direction with human acceleration / deceleration
     const prevSpeed = s.speed;
     if (grounded) {
-      const rate = targetSpeed > s.speed ? (targetSpeed > GAIT.jog + 0.2 ? TUNING.sprintAccel : TUNING.accel) : TUNING.decel;
+      const rate = targetSpeed > s.speed ? (targetSpeed > GAIT.jog + 0.2 ? TUNING.sprintAccel : TUNING.accel) : TUNING.decel * (s.speed > GAIT.jog ? 1.3 : 1);
       s.speed += Math.sign(targetSpeed - s.speed) * Math.min(Math.abs(targetSpeed - s.speed), rate * dt);
       s.vel.set(Math.sin(runtime.facing) * s.speed, 0, Math.cos(runtime.facing) * s.speed);
     } else if (mag > 0.05) {
@@ -164,8 +168,19 @@ export default function Player() {
     const m = controller.computedMovement();
     const p = b.translation();
     const next = { x: p.x + m.x, y: p.y + m.y, z: p.z + m.z };
+    // Ground guard: the character controller's snap-to-ground let the capsule settle ~0.2 m into the road
+    // while moving (legs sinking into the street). Ray-cast the real surface under the capsule and never let
+    // the feet go below it; this also seats the feet exactly on kerbs, paving and steps.
+    let nowGrounded = controller.computedGrounded();
+    const probe = new rapier.Ray({ x: next.x, y: next.y, z: next.z }, { x: 0, y: -1, z: 0 });
+    const hit = world.castRay(probe, FEET + 0.6, true, rapier.QueryFilterFlags.EXCLUDE_SENSORS, undefined, col, b);
+    if (hit && s.vy <= 0) {
+      const groundY = next.y - hit.timeOfImpact;
+      const restY = groundY + FEET + 0.02;
+      if (next.y < restY) { next.y = restY; nowGrounded = true; }
+      else if (next.y - restY < 0.08) nowGrounded = true;
+    }
     b.setNextKinematicTranslation(next);
-    const nowGrounded = controller.computedGrounded();
     if (s.vy > 0 && m.y < desired.y * 0.5) s.vy = 0; // bonked a ceiling
     // walking into a wall: the legs slow down with the body instead of running on the spot
     if (dt > 0) {
@@ -189,7 +204,7 @@ export default function Player() {
       : v < 0.15 ? 'idle'
       : runtime.accel > 1.5 && v < GAIT.jog * 0.8 ? 'start'
       : runtime.accel < -2 && targetSpeed < v ? 'stop'
-      : v < 2.0 ? 'walk' : v < 3.6 ? 'jog' : v < 4.6 ? 'run' : 'sprint';
+      : v < (GAIT.walk + GAIT.jog) / 2 ? 'walk' : v < (GAIT.jog + GAIT.run) / 2 ? 'jog' : v < (GAIT.run + GAIT.sprint) / 2 ? 'run' : 'sprint';
     runtime.position.set(next.x, next.y - FEET, next.z);
     runtime.velocity.set(s.vel.x, s.vy, s.vel.z);
     if (visual.current) visual.current.rotation.y = runtime.facing;

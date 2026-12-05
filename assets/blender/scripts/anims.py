@@ -14,7 +14,7 @@ import json
 import math
 import addon_utils
 import bpy
-from mathutils import Matrix, Vector
+from mathutils import Matrix, Quaternion, Vector
 
 LOCO = [  # (action name in GLB, moveset mode). jog is a runtime blend of walk and run.
     ("idle", "idle"),
@@ -29,12 +29,67 @@ LOCO = [  # (action name in GLB, moveset mode). jog is a runtime blend of walk a
 ]
 
 
+ARM_CALM = {  # Moveset defaults are run arm_pump 32 / bend 85, sprint 52 / 80: too athletic for a casual guy
+    # stride stays at Moveset's natural length: a longer stride than the legs can reach drops the pelvis
+    # into a lunge/crouch. Speed comes from cadence; the game's gait speeds are matched to these clips.
+    "run": {"arm_pump": 9, "arm_bend": 48},       # casual jog: hands low by the waist, close to the body
+    "sprint": {"arm_pump": 15, "arm_bend": 55},
+}
+
+
 def _moveset():
     addon_utils.enable("bl_ext.blender_org.moveset", default_set=True)
     ms = importlib.import_module("bl_ext.blender_org.moveset")
     core = importlib.import_module("bl_ext.blender_org.moveset.core")
     rtm = importlib.import_module("bl_ext.blender_org.moveset.retarget")
+    if not getattr(rtm.Retarget, "_chirag_palm_fix", False):
+        # Moveset's bone-map guess picks the bone's *length* axis (y / -y) as the palm axis for this rig, so the
+        # forearm/hand roll is undefined and the right hand ends up palm-out, thumb-up. The real palm axis is the
+        # hand's local axis that points out of the palm (down in MakeHuman's A-pose): computed per side here.
+        orig_init = rtm.Retarget.__init__
+
+        def init(self, arm, *a, **k):
+            orig_init(self, arm, *a, **k)
+            R = getattr(self, "rig", None)
+            if R and "palm" in R:
+                R["palm"] = {s: palm_axis(arm, R[s]["hand"], rtm.AXES) for s in ("L", "R")}
+        rtm.Retarget.__init__ = init
+
+        # Moveset only curls the thumb; MakeHuman's rest thumb points out in front of the palm, so it would poke
+        # forward. Swing its real (posed) direction part of the way toward the index finger, in pose space.
+        orig_fingers = rtm.Retarget.fingers
+
+        def fingers(self, pbs, s, h):
+            orig_fingers(self, pbs, s, h)
+            Fm = self.rig.get("fingers")
+            if not Fm or not h:
+                return
+            t1 = pbs.get(rtm.finger_name(Fm, Fm["thumb"], 1, s))
+            ix = pbs.get(rtm.finger_name(Fm, Fm["names"][0], 1, s))
+            if not t1 or not ix:
+                return
+            bpy.context.view_layer.update()
+            td = (t1.tail - t1.head).normalized()
+            idir = (ix.tail - ix.head).normalized()
+            q = td.rotation_difference(td.lerp(idir, THUMB_TUCK).normalized())
+            m = t1.matrix.copy()
+            head = m.translation.copy()
+            t1.matrix = Matrix.Translation(head) @ q.to_matrix().to_4x4() @ Matrix.Translation(-head) @ m
+        rtm.Retarget.fingers = fingers
+        rtm.Retarget._chirag_palm_fix = True
     return ms, core, rtm
+
+
+THUMB_TUCK = 0.85   # fraction of the way the thumb swings toward the index finger's direction
+
+
+def palm_axis(arm, hand_bone, axes):
+    """Local hand axis (perpendicular to the bone) pointing out of the palm. For MakeHuman's A-pose rig that is
+    the axis facing the body's mid-line (palms toward the thighs when the arms hang): verified by rendering all
+    four candidates - the others twist the palm forward."""
+    m = arm.data.bones[hand_bone].matrix_local.to_3x3()
+    side = 1 if arm.data.bones[hand_bone].head_local.x > 0 else -1
+    return min((k for k in axes if k.lstrip("-") != "y"), key=lambda k: side * (m @ axes[k]).x)
 
 
 def bake_locomotion(arm, fps=30):
@@ -45,12 +100,20 @@ def bake_locomotion(arm, fps=30):
     ch = ms.new_char(arm)
     # relaxed human hands: fingers softly curled and together, thumb tucked, wrist neutral; calm idle
     for st in ch["states"].values():
-        st["walk"].update(curl=0.6, spread=1.0, thumb=12, wflex=2, wdev=1, lag=0.3)
-        st["idle"].update(fidget=0.06, look=8)
+        # restrained, relaxed arms: small swing from the shoulder, elbows softly bent (constant, not pumping),
+        # hands close to the hips, no wrist flop, calm head/torso
+        st["walk"].update(curl=0.4, spread=1.5, thumb=12, wflex=2, wdev=1, lag=0.12,
+                          step=0.64, cadence=122,                       # 1.3 m/s casual walk, natural cadence
+                          arm_r=5, arm_l=6, elbow_r=15, elbow_l=18,     # small swing; right-handed asymmetry
+                          counter=0.16, head=4, turn=2.5, bob=0.032, sway=0.024)
+        st["idle"].update(fidget=0.04, look=6, hang=0, breath=0.7, shift=0.016)
     for _, mode in LOCO:
         if mode not in ("walk", "idle"):
             a = lib["actions"][mode]
-            ms.take_lib(ch, a["action"], a["params"])
+            params = dict(a["params"])
+            if mode in ARM_CALM:                     # jogging arms: modest pump, relaxed bend
+                params.update(ARM_CALM[mode])
+            ms.take_lib(ch, a["action"], params)
     ch = core.fill_char(ms.ensure_manners(ch))
     ms.put_char(arm, ch)
 

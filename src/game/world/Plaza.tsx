@@ -237,9 +237,9 @@ export default function Plaza() {
       <mesh geometry={ground.paths} material={M.paving} receiveShadow />
       <mesh geometry={disc} material={M.paving} rotation-x={-Math.PI / 2} position-y={0.22} receiveShadow />
       {/* inlaid bands */}
-      <mesh rotation-x={-Math.PI / 2} position-y={0.225} material={M.stoneDark} receiveShadow><ringGeometry args={[29, 29.8, 96]} /></mesh>
-      <mesh rotation-x={-Math.PI / 2} position-y={0.225} material={M.stoneDark} receiveShadow><ringGeometry args={[12.2, 12.8, 96]} /></mesh>
-      <mesh rotation-x={-Math.PI / 2} position-y={0.225} material={M.bronze} receiveShadow><ringGeometry args={[PLAZA_R - 0.5, PLAZA_R, 128]} /></mesh>
+      <mesh rotation-x={-Math.PI / 2} position-y={0.232} material={M.stoneDecal} receiveShadow><ringGeometry args={[29, 29.8, 96]} /></mesh>
+      <mesh rotation-x={-Math.PI / 2} position-y={0.232} material={M.stoneDecal} receiveShadow><ringGeometry args={[12.2, 12.8, 96]} /></mesh>
+      <mesh rotation-x={-Math.PI / 2} position-y={0.232} material={M.bronzeDecal} receiveShadow><ringGeometry args={[PLAZA_R - 0.5, PLAZA_R, 128]} /></mesh>
       <Fountain />
       <Monument />
       <MapTable />

@@ -93,6 +93,25 @@ def npz_to_obj(root):
         os.remove(npz)
 
 
+UAL_URL = "https://opengameart.org/sites/default/files/universal_animation_librarystandard.zip"
+UAL_GLB = "Animation Library[Standard]/Godot/AnimationLibrary_Godot_Standard.glb"
+
+
+def install_animations(tmp):
+    """Quaternius Universal Animation Library (CC0): the locomotion clips retargeted onto the character."""
+    import zipfile
+    dst = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "vendor", "AnimationLibrary_Godot_Standard.glb")
+    if os.path.exists(dst):
+        return
+    req = urllib.request.Request(UAL_URL, headers=dict(UA, Referer="https://opengameart.org/content/universal-animation-library"))
+    zpath = os.path.join(tmp, "ual_standard.zip")
+    with urllib.request.urlopen(req, timeout=300) as r, open(zpath, "wb") as f:
+        shutil.copyfileobj(r, f, 1 << 20)
+    os.makedirs(os.path.dirname(dst), exist_ok=True)
+    with zipfile.ZipFile(zpath) as z, z.open(UAL_GLB) as src, open(dst, "wb") as out:
+        shutil.copyfileobj(src, out)
+
+
 def main():
     dest = mpfb_user_data()
     tmp = os.path.join(tempfile.gettempdir(), "chirag_mh_assets")
@@ -104,6 +123,8 @@ def main():
     npz_to_obj(stage)
     shutil.copytree(stage, dest, dirs_exist_ok=True)
     print("system assets ->", dest)
+    install_animations(tmp)
+    print("animation library -> assets/blender/vendor")
 
 
 if __name__ == "__main__":

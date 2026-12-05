@@ -48,7 +48,9 @@ for obj in list(bpy.data.objects):
 
 # ---------------------------------------------------------------- body: a normal, fit 80 kg guy
 MACROS = {
-    "gender": 1.0, "age": 0.5, "muscle": 0.68, "weight": 0.6, "proportions": 0.62, "height": 0.52,
+    # average, slightly soft young man (not athletic/idealised: high muscle + proportions gave a pinched,
+    # hourglass waist and a protruding seat)
+    "gender": 1.0, "age": 0.5, "muscle": 0.5, "weight": 0.64, "proportions": 0.5, "height": 0.52,
     "cupsize": 0.5, "firmness": 0.5,
     "race": {"asian": 0.5, "caucasian": 0.35, "african": 0.15},
 }
@@ -1147,7 +1149,12 @@ import anims  # noqa: E402
 
 for act in list(bpy.data.actions):          # only our clips go into the GLB
     bpy.data.actions.remove(act)
-clip_info = anims.bake_locomotion(rig)
+import retarget_ual  # noqa: E402
+
+# Real human locomotion (Quaternius UAL, CC0) retargeted onto the rig; seated poses are authored for this rig.
+anims.LOCO = [("idle", "idle"), ("jog", "run"), ("turn_left", "turn_left"), ("turn_right", "turn_right")]
+clip_info = anims.bake_locomotion(rig)        # relaxed idle, calm jog, turn-on-the-spot (fixed hands)
+clip_info.update(retarget_ual.retarget(rig, retarget_ual.default_source()))
 clip_info.update(anims.bake_seated(rig))
 anims.write_info(clip_info, os.path.join(ROOT, "src", "game", "player", "chiragClips.json"))
 if rig.animation_data:

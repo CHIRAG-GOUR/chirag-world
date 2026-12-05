@@ -16,7 +16,7 @@ export const CHARACTER_URL = '/models/chirag.glb';
 useGLTF.preload(CHARACTER_URL);
 
 type ClipName = keyof typeof CLIPS;
-const LOCO = ['walk', 'run', 'sprint'] as const;
+const LOCO = ['walk', 'jog', 'run', 'sprint'] as const;   // ordered by speed; each is its own gait
 const STRIDE = Object.fromEntries(LOCO.map(n => [n, CLIPS[n].speed * CLIPS[n].seconds])) as Record<(typeof LOCO)[number], number>;
 const SEAT_DROP = -0.43; // the chair seat is lower than standing hip height
 
@@ -40,7 +40,7 @@ function tuneMaterial(m: THREE.MeshStandardMaterial) {
 
 const clamp01 = (x: number) => Math.min(1, Math.max(0, x));
 const smooth = (a: number, b: number, x: number) => { const t = clamp01((x - a) / (b - a)); return t * t * (3 - 2 * t); };
-const X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0), Z = new THREE.Vector3(0, 0, 1);
+const Y = new THREE.Vector3(0, 1, 0), Z = new THREE.Vector3(0, 0, 1);
 const TMP = {
   q: new THREE.Quaternion(), qa: new THREE.Quaternion(), qb: new THREE.Quaternion(),
   sceneQ: new THREE.Quaternion(), parentQ: new THREE.Quaternion(),
@@ -83,7 +83,7 @@ export default function CharacterGLB() {
 
     // Align the gait cycles: find each clip's phase offset that best matches walk's left/right foot pattern.
     const footL = bone('foot_l'), footR = bone('foot_r');
-    const offset: Record<string, number> = { walk: 0, run: 0, sprint: 0 };
+    const offset: Record<string, number> = { walk: 0, jog: 0, run: 0, sprint: 0 };
     if (footL && footR) {
       const N = 32, pl = new THREE.Vector3(), pr = new THREE.Vector3();
       const signal = (name: ClipName) => {
@@ -103,7 +103,7 @@ export default function CharacterGLB() {
         return out;
       };
       const ref = signal('walk');
-      for (const name of ['run', 'sprint'] as const) {
+      for (const name of ['jog', 'run', 'sprint'] as const) {
         const sig = signal(name);
         if (!ref || !sig) continue;
         let best = 0, bestScore = -Infinity;
@@ -126,7 +126,11 @@ export default function CharacterGLB() {
   });
   // the frame loop drives the rig through a ref (render-time objects stay immutable)
   const live = useRef<typeof rig | null>(null);
-  useEffect(() => { live.current = rig; }, [rig]);
+  useEffect(() => {
+    live.current = rig;
+    // development-only probe of the blend state (stripped from production builds)
+    if (process.env.NODE_ENV !== 'production') Object.assign(window as unknown as object, { __chiragAnim: st.current, __chiragRig: rig, __chiragScene: scene });
+  }, [rig, scene]);
 
   useFrame((_, rawDt) => {
     const dt = Math.min(rawDt, 1 / 20);
@@ -166,20 +170,30 @@ export default function CharacterGLB() {
       // ---- ground locomotion 1-D blend (idle → walk → run → sprint)
       const ground = (1 - airW) * (1 - landW);
       const turnW = runtime.turningInPlace && v < 0.4 ? 1 - smooth(0.15, 0.4, v) : 0;
-      // pure-walk zone up to WALK_TOP (cadence scales), so a walk never borrows the run's bent arms
-      const W = CLIPS.walk.speed, WALK_TOP = W * 1.35, R = CLIPS.run.speed, S = CLIPS.sprint.speed;
-      let wi = 0, ww = 0, wr = 0, ws = 0;
-      if (v <= WALK_TOP) { ww = smooth(0, W * 0.75, v); wi = 1 - ww; }
-      else if (v <= R) { wr = smooth(WALK_TOP, R, v); ww = 1 - wr; }
-      else { ws = smooth(R, S, v); wr = 1 - ws; }
+      // each gait plays pure around its own speed; neighbours cross-fade only in the gap between them
+      const W = CLIPS.walk.speed;
+      const gw: Record<(typeof LOCO)[number], number> = { walk: 0, jog: 0, run: 0, sprint: 0 };
+      let wi = 0;
+      if (v <= W * 1.25) { gw.walk = smooth(0, W * 0.75, v); wi = 1 - gw.walk; }
+      else {
+        for (let i = 0; i < LOCO.length - 1; i++) {
+          const a = LOCO[i], b = LOCO[i + 1];
+          const lo = CLIPS[a].speed * 1.1, hi = CLIPS[b].speed * 0.92;
+          if (v <= CLIPS[b].speed || i === LOCO.length - 2) {
+            const t = smooth(lo, hi, v);
+            gw[a] = 1 - t; gw[b] = t;
+            break;
+          }
+        }
+      }
       const turnShare = turnW * wi;               // pivoting replaces the idle share only
       if (turnShare > 0) target[runtime.turningInPlace > 0 ? 'turn_left' : 'turn_right'] = ground * turnShare;
       target.idle = ground * (wi - turnShare);
-      target.walk = ground * ww; target.run = ground * wr; target.sprint = ground * ws;
+      for (const n of LOCO) target[n] = ground * gw[n];
 
       // distance-driven phase: stride length is blended with the same weights → no foot sliding
-      const moving = ww + wr + ws;
-      const stride = moving > 1e-3 ? (ww * STRIDE.walk + wr * STRIDE.run + ws * STRIDE.sprint) / moving : STRIDE.walk;
+      const moving = LOCO.reduce((acc, n) => acc + gw[n], 0);
+      const stride = moving > 1e-3 ? LOCO.reduce((acc, n) => acc + gw[n] * STRIDE[n], 0) / moving : STRIDE.walk;
       s.phase = (s.phase + (runtime.speed * dt) / stride) % 1;   // true distance travelled
     }
 
@@ -199,7 +213,7 @@ export default function CharacterGLB() {
       const w = total > 1e-4 ? s.w[n] / total : n === 'idle' ? 1 : 0;
       a.setEffectiveWeight(w);
       const len = CLIPS[n].seconds || 0.001;
-      if (n === 'walk' || n === 'run' || n === 'sprint') a.time = ((s.phase + offset[n]) % 1) * len;
+      if ((LOCO as readonly string[]).includes(n)) a.time = ((s.phase + offset[n]) % 1) * len;
       else if (n === 'idle') a.time = s.idleT % len;
       else if (n === 'turn_left' || n === 'turn_right') a.time = 0.15 + (s.turnT % (len - 0.3));
       else if (n === 'jump') a.time = Math.min(s.jumpT, len - 0.001);
@@ -210,16 +224,13 @@ export default function CharacterGLB() {
     mixer.update(0);
     scene.updateMatrixWorld(true);
 
-    // ---- procedural polish: lean into turns and acceleration, head leads the turn
+    // ---- procedural polish: only a slight lean into turns and the head leading the turn.
+    // Arms, wrists and fingers come purely from the clips: no procedural layer touches them.
     if (!runtime.seated) {
-      const turnLean = THREE.MathUtils.clamp(-runtime.turnRate * v * 0.03, -0.16, 0.16);
-      const accelLean = THREE.MathUtils.clamp(runtime.accel * 0.012, -0.05, 0.06);
-      TMP.q.setFromAxisAngle(Z, turnLean * 0.5).multiply(TMP.qb.setFromAxisAngle(X, accelLean * 0.5));
-      addRotation(scene, r.spine1, TMP.q);
-      addRotation(scene, r.spine2, TMP.q);
-      const look = THREE.MathUtils.clamp(runtime.turnRate * 0.07, -0.3, 0.3);
-      addRotation(scene, r.neck, TMP.q.setFromAxisAngle(Y, look * 0.4));
-      addRotation(scene, r.head, TMP.q.setFromAxisAngle(Y, look * 0.6));
+      const turnLean = THREE.MathUtils.clamp(-runtime.turnRate * v * 0.018, -0.08, 0.08);
+      addRotation(scene, r.spine1, TMP.q.setFromAxisAngle(Z, turnLean * 0.6));
+      const look = THREE.MathUtils.clamp(runtime.turnRate * 0.05, -0.22, 0.22);
+      addRotation(scene, r.head, TMP.q.setFromAxisAngle(Y, look));
     }
 
     // seat height (sit pose keeps the pelvis at standing height)

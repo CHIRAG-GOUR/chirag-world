@@ -55,14 +55,15 @@ export default function Experience() {
       <Canvas
         shadows={q.shadows > 0}
         dpr={[Math.min(0.75, q.dpr), q.dpr]}
-        camera={{ fov: 55, near: 0.1, far: q.drawDistance + 200, position: [0, 80, 200] }}
+        camera={{ fov: 55, near: 0.25, far: q.drawDistance + 200, position: [0, 80, 200] }}
         gl={{ antialias: q.id === 'low', powerPreference: 'high-performance', stencil: false }}
         style={{ position: 'fixed', inset: 0 }}
       >
         <RendererSettings />
         <Lighting />
         <Suspense fallback={null}>
-          <Physics gravity={[0, -24, 0]} interpolate>
+          {/* one physics step per rendered frame: kinematic car/player and the camera always agree (no judder) */}
+          <Physics gravity={[0, -24, 0]} timeStep="vary" interpolate={false}>
             <City />
             <Plaza />
             <Districts />

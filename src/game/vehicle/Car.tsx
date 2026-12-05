@@ -18,7 +18,8 @@ const TUNE = { accel: 14, brake: 26, reverse: 7, maxSpeed: 46, maxReverse: 9, dr
 function buildCar() {
   const paint = new THREE.MeshPhysicalMaterial({ color: '#f6c400', roughness: 0.28, metalness: 0.35, clearcoat: 1, clearcoatRoughness: 0.06 });
   const black = new THREE.MeshStandardMaterial({ color: '#111214', roughness: 0.5, metalness: 0.4 });
-  const glass = new THREE.MeshPhysicalMaterial({ color: '#1b232b', roughness: 0.05, metalness: 0.6, transparent: true, opacity: 0.85 });
+  // opaque tinted glass: a transparent canopy sorted against the body each frame and flickered
+  const glass = new THREE.MeshPhysicalMaterial({ color: '#141a20', roughness: 0.04, metalness: 0.3, clearcoat: 1, clearcoatRoughness: 0.02 });
   const rim = new THREE.MeshStandardMaterial({ color: '#c9ccd1', roughness: 0.25, metalness: 0.95 });
   const tyre = new THREE.MeshStandardMaterial({ color: '#141414', roughness: 0.9 });
   const head = new THREE.MeshStandardMaterial({ color: '#ffffff', emissive: '#fff4d6', emissiveIntensity: 2.5 });
@@ -138,6 +139,13 @@ export default function Car() {
     if (wanted > 0.001 && got < wanted * 0.6) s.speed *= 0.6;
     const p = body.translation();
     const next = { x: p.x + m.x, y: p.y + m.y, z: p.z + m.z };
+    // same ground guard as the player: tyres always sit on the real road surface
+    const probe = new rapier.Ray({ x: next.x, y: next.y, z: next.z }, { x: 0, y: -1, z: 0 });
+    const hit = world.castRay(probe, HALF.y + 1, true, rapier.QueryFilterFlags.EXCLUDE_SENSORS, undefined, collider, body);
+    if (hit && s.vy <= 0) {
+      const restY = next.y - hit.timeOfImpact + HALF.y + 0.02;
+      if (next.y < restY) { next.y = restY; s.vy = 0; }
+    }
     body.setNextKinematicTranslation(next);
     body.setNextKinematicRotation(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), runtime.car.yaw));
     runtime.car.position.set(next.x, next.y - HALF.y, next.z);

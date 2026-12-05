@@ -31,8 +31,18 @@ function noise(g: CanvasRenderingContext2D, s: number, amount: number, alpha = 0
 
 // ------------------------------------------------------------------ ground surfaces
 const asphaltMap = () => canvasTex(512, (g, s) => {
-  g.fillStyle = '#4a4a4c'; g.fillRect(0, 0, s, s);
-  noise(g, s, 26000, 0.22, 3);
+  // fine aggregate with low contrast (high-contrast speckle shimmered in motion) + soft wear patches
+  g.fillStyle = '#46474a'; g.fillRect(0, 0, s, s);
+  let x = 4242;
+  const rnd = () => ((x = (x * 16807) % 2147483647) / 2147483647);
+  for (let i = 0; i < 26; i++) {
+    const r = 30 + rnd() * 90, cx = rnd() * s, cy = rnd() * s;
+    const grd = g.createRadialGradient(cx, cy, 0, cx, cy, r);
+    const v = rnd() < 0.5 ? '255,255,255' : '0,0,0';
+    grd.addColorStop(0, `rgba(${v},0.05)`); grd.addColorStop(1, `rgba(${v},0)`);
+    g.fillStyle = grd; g.fillRect(cx - r, cy - r, r * 2, r * 2);
+  }
+  noise(g, s, 70000, 0.07, 3);
 }, { repeat: 1 });
 
 const pavingMap = () => canvasTex(512, (g, s) => {
@@ -140,6 +150,7 @@ function build() {
       roughness: 1,
       metalness: 0.7,
       envMapIntensity: 1.1,
+      vertexColors: true, // per-building tint baked into the merged geometry
     });
   });
   const asphalt = new THREE.MeshStandardMaterial({ map: asphaltMap(), roughness: 0.92, color: '#ffffff' });
@@ -159,12 +170,23 @@ function build() {
     wood: new THREE.MeshStandardMaterial({ color: '#8b5e3c', roughness: 0.65 }),
     water: new THREE.MeshStandardMaterial({ color: '#2f5560', roughness: 0.06, metalness: 0.2, envMapIntensity: 1.4 }),
     paint: new THREE.MeshStandardMaterial({ color: '#efe9dc', roughness: 0.6 }),
+    // surface decals (road paint, inlays): pulled toward the camera in depth so they never z-fight
+    paintDecal: decal(new THREE.MeshStandardMaterial({ color: '#efe9dc', roughness: 0.6 })),
+    stoneDecal: decal(new THREE.MeshStandardMaterial({ color: '#6f675d', roughness: 0.7 })),
+    bronzeDecal: decal(new THREE.MeshStandardMaterial({ color: '#8a6a3f', roughness: 0.35, metalness: 0.85 })),
     lampGlow: new THREE.MeshStandardMaterial({ color: '#fff1d0', emissive: '#ffd89a', emissiveIntensity: 1.2 }),
     leafA: new THREE.MeshStandardMaterial({ color: '#5d7a35', roughness: 0.9, flatShading: true }),
     leafB: new THREE.MeshStandardMaterial({ color: '#7a8f3e', roughness: 0.9, flatShading: true }),
     leafC: new THREE.MeshStandardMaterial({ color: '#4c6b3a', roughness: 0.9, flatShading: true }),
     bark: new THREE.MeshStandardMaterial({ color: '#5b4636', roughness: 0.95 }),
   };
+}
+
+function decal<T extends THREE.Material>(m: T): T {
+  m.polygonOffset = true;
+  m.polygonOffsetFactor = -2;
+  m.polygonOffsetUnits = -4;
+  return m;
 }
 
 export function useMaterials() {
