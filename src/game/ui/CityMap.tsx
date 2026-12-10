@@ -6,7 +6,7 @@
 import { memo, useEffect, useRef } from 'react';
 import { Car, MapPin, Navigation } from 'lucide-react';
 import { districts, type DistrictId } from '../data/world';
-import { interactables } from '../data/interactables';
+import { interactables, EXHIBIT_KINDS } from '../data/interactables';
 import { streetLines, city, CITY_HALF, PLAZA_R, STREET_W } from '../world/layout';
 import { runtime } from '../player/runtime';
 import { useProgress } from '../state/stores';
@@ -72,7 +72,7 @@ function Places({ label, onSelect, selected }: { label: number; onSelect?: (id: 
           </g>
         );
       })}
-      {interactables.map(it => (
+      {interactables.filter(it => !EXHIBIT_KINDS.includes(it.kind)).map(it => (
         <g key={it.id} transform={`translate(${it.position[0]} ${it.position[2]}) scale(1.3)`}>
           <path d="M0 0 C-2 -4 -5 -6 -5 -9 A5 5 0 0 1 5 -9 C5 -6 2 -4 0 0 Z" fill={visited.includes(it.id) ? '#6b7a2e' : '#c2410c'} stroke="#fbfaf6" strokeWidth={1.2} />
           <circle cy={-9} r={1.8} fill="#fbfaf6" />

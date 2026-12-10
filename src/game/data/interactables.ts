@@ -1,8 +1,9 @@
 // Data-driven interactables. The interaction system, prompts, panels and progress all read this table;
 // no building has hand-written interaction logic.
 import { districts, type DistrictId } from './world';
+import { exhibits, frontOf, type Exhibit } from './exhibits';
 
-export type PanelKind = 'profile' | 'map' | 'missions' | 'about' | 'district' | 'action' | 'zone' | 'game';
+export type PanelKind = 'profile' | 'map' | 'missions' | 'about' | 'district' | 'action' | 'zone' | 'game' | 'project' | 'skill' | 'career' | 'link';
 
 export type Interactable = {
   id: string;
@@ -14,6 +15,19 @@ export type Interactable = {
   district: DistrictId;
   ref?: string; // content id for the panel (district id, project id, …)
 };
+
+const EXHIBIT: Record<Exhibit['kind'], (e: Exhibit) => Pick<Interactable, 'kind' | 'label'>> = {
+  project: e => ({ kind: 'project', label: `see ${e.title}` }),
+  case: () => ({ kind: 'project', label: 'read the case study' }),
+  lab: e => ({ kind: 'project', label: `step into the ${e.title} lab` }),
+  skill: e => ({ kind: 'skill', label: `read the ${e.title} stack` }),
+  career: () => ({ kind: 'career', label: 'read this chapter' }),
+  link: () => ({ kind: 'link', label: 'open GitHub' }),
+  profile: () => ({ kind: 'profile', label: 'read the résumé' }),
+};
+
+/** Landmark prompts that should not each get a pin on the city map. */
+export const EXHIBIT_KINDS: PanelKind[] = ['project', 'skill', 'career', 'link'];
 
 export const interactables: Interactable[] = [
   // home: the desk is an action (stand up), the yard is a walk-in zone (no key press)
@@ -32,6 +46,8 @@ export const interactables: Interactable[] = [
     const k = (len - (d.radius - 14)) / len;
     return { id: `gate-${d.id}`, label: `read about the ${d.name}`, title: d.name, kind: 'district', position: [cx * k, 0, cz * k], radius: 5, district: d.id, ref: d.id };
   }),
+  // district landmarks (data/exhibits.ts)
+  ...exhibits.map((e): Interactable => ({ id: e.id, ...EXHIBIT[e.kind](e), title: e.title, position: frontOf(e), radius: e.kind === 'lab' ? 6.5 : 4, district: e.district, ref: e.ref })),
 ];
 
 export const interactableById = Object.fromEntries(interactables.map(i => [i.id, i])) as Record<string, Interactable>;

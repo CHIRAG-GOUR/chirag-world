@@ -16,12 +16,12 @@ export type District = {
 export const districts: District[] = [
   { id: 'home', name: "Chirag's Home", short: 'Home', center: [30, 90], radius: 22, color: '#C2A878', blurb: 'Where every day starts: a desk, a laptop and a wall of posters.', built: true },
   { id: 'plaza', name: 'Central Plaza', short: 'Plaza', center: [0, 0], radius: 46, color: '#C9B79C', blurb: 'Where the city begins. Meet the developer, read the map, pick a mission.', built: true },
-  { id: 'developer', name: 'Developer District', short: 'Developer', center: [-120, 0], radius: 40, color: '#7A8C99', blurb: 'The technical stack, built as architecture.', built: false },
-  { id: 'museum', name: 'Project Museum', short: 'Museum', center: [120, 0], radius: 40, color: '#B08968', blurb: 'One exhibit per real project.', built: false },
-  { id: 'product', name: 'Product District', short: 'Product', center: [-120, 120], radius: 38, color: '#8A9A5B', blurb: 'How problems become products.', built: false },
-  { id: 'career', name: 'Career District', short: 'Career', center: [120, -120], radius: 38, color: '#A47551', blurb: 'B.Tech to Product Associate, as a walk.', built: false },
-  { id: 'innovation', name: 'Innovation Lab', short: 'Lab', center: [-120, -120], radius: 38, color: '#6F8F8B', blurb: 'AI, automation and 3D experiments.', built: false },
-  { id: 'skyline', name: 'The Skyline', short: 'Skyline', center: [0, -150], radius: 36, color: '#9C8F80', blurb: 'The view ahead: ambitions, résumé, contact.', built: false },
+  { id: 'developer', name: 'Developer District', short: 'Developer', center: [-120, 0], radius: 40, color: '#7A8C99', blurb: 'The technical stack, built as architecture.', built: true },
+  { id: 'museum', name: 'Project Museum', short: 'Museum', center: [120, 0], radius: 40, color: '#B08968', blurb: 'One exhibit per real project.', built: true },
+  { id: 'product', name: 'Product District', short: 'Product', center: [-120, 120], radius: 38, color: '#8A9A5B', blurb: 'How problems become products.', built: true },
+  { id: 'career', name: 'Career District', short: 'Career', center: [120, -120], radius: 38, color: '#A47551', blurb: 'B.Tech to Product Associate, as a walk.', built: true },
+  { id: 'innovation', name: 'Innovation Lab', short: 'Lab', center: [-120, -120], radius: 38, color: '#6F8F8B', blurb: 'AI, automation and 3D experiments.', built: true },
+  { id: 'skyline', name: 'The Skyline', short: 'Skyline', center: [0, -150], radius: 36, color: '#9C8F80', blurb: 'The view ahead: ambitions, résumé, contact.', built: true },
 ];
 
 export const districtById = Object.fromEntries(districts.map(d => [d.id, d])) as Record<DistrictId, District>;

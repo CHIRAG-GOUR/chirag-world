@@ -8,6 +8,7 @@ import { Physics } from '@react-three/rapier';
 import City from './world/City';
 import Plaza from './world/Plaza';
 import Districts from './world/Districts';
+import Landmarks from './world/Landmarks';
 import Home from './world/Home';
 import Car from './vehicle/Car';
 import Waypoint from './systems/Waypoint';
@@ -67,6 +68,7 @@ export default function Experience() {
             <City />
             <Plaza />
             <Districts />
+            <Landmarks />
             <Home />
             <Car />
             <Player />

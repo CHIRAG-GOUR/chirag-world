@@ -1,11 +1,12 @@
 'use client';
+/* eslint-disable @next/next/no-img-element -- in-game panels show fixed captures; next/image adds nothing here */
 // Modal panels: interactable content, full map, pause + settings.
 import { useEffect, useRef, useState } from 'react';
 import { X, FolderGit2, GraduationCap, Briefcase, MapPinned, Flag, Info, Settings2, Play, RotateCcw, Compass, CheckCircle2, Circle, ArrowUpRight } from 'lucide-react';
 import { useProgress, useSession, useSettings, type CameraMode } from '../state/stores';
 import { interactableById } from '../data/interactables';
 import { districtById, districts, missions, qualities, type DistrictId, type QualityId } from '../data/world';
-import { career, profile } from '../data/portfolio';
+import { career, profile, projects, skills } from '../data/portfolio';
 import { MapSvg, MapLegend } from './CityMap';
 import { runtime, SPAWN } from '../player/runtime';
 
@@ -69,6 +70,73 @@ function ProfileContent() {
         </ol>
       </div>
       <a className="btn" href={profile.github} target="_blank" rel="noopener noreferrer"><FolderGit2 size={16} /> GitHub profile <ArrowUpRight size={14} /></a>
+    </div>
+  );
+}
+
+function ProjectContent({ id }: { id: string }) {
+  const p = projects.find(x => x.id === id);
+  if (!p) return null;
+  return (
+    <div className="space-y-4">
+      <div>
+        <div className="flex flex-wrap items-baseline justify-between gap-2"><h3 className="font-serif text-3xl leading-tight">{p.name}</h3><span className="chip capitalize">{p.kind}</span></div>
+        <p className="mt-1 text-ink-2">{p.tagline}</p>
+      </div>
+      {p.media?.length ? (
+        <div className="flex snap-x gap-3 overflow-x-auto pb-1">
+          {p.media.map(m => m.kind === 'video'
+            ? <video key={m.src} src={m.src} poster={m.poster} controls preload="none" className="h-56 shrink-0 snap-start rounded-xl border border-line bg-black" />
+            : <figure key={m.src} className="shrink-0 snap-start"><img src={m.src} alt={m.caption} loading="lazy" className={`h-56 rounded-xl border border-line object-cover ${m.portrait ? 'w-40' : ''}`} /><figcaption className="mt-1 max-w-80 text-xs text-ink-2">{m.caption}</figcaption></figure>)}
+        </div>
+      ) : null}
+      <p className="text-[15px] leading-relaxed">{p.overview}</p>
+      {p.problem ? <div className="grid gap-2 sm:grid-cols-2"><div className="rounded-xl bg-paper-2 p-3 text-sm"><b>Problem</b><p className="mt-1">{p.problem}</p></div><div className="rounded-xl bg-paper-2 p-3 text-sm"><b>Solution</b><p className="mt-1">{p.solution}</p></div></div> : null}
+      <ul className="list-disc space-y-1 pl-5 text-sm">{p.features.map(f => <li key={f}>{f}</li>)}</ul>
+      <div className="flex flex-wrap gap-1.5">{p.stack.map(t => <span key={t} className="chip">{t}</span>)}</div>
+      <p className="text-xs text-ink-2">{p.role}{p.notes ? ` · ${p.notes}` : ''}</p>
+      <div className="flex flex-wrap gap-2">
+        {p.live ? <a className="btn btn-primary" href={p.live} target="_blank" rel="noopener noreferrer">Open live <ArrowUpRight size={14} /></a> : null}
+        {p.repo ? <a className="btn" href={p.repo} target="_blank" rel="noopener noreferrer"><FolderGit2 size={16} /> Code <ArrowUpRight size={14} /></a> : null}
+      </div>
+    </div>
+  );
+}
+
+function SkillContent({ id }: { id: string }) {
+  const g = skills.find(x => x.id === id);
+  if (!g) return null;
+  const used = projects.filter(p => p.stack.some(t => g.items.includes(t)));
+  return (
+    <div className="space-y-4">
+      <h3 className="font-serif text-3xl">{g.name}</h3>
+      <div className="flex flex-wrap gap-1.5">{g.items.map(t => <span key={t} className="chip">{t}</span>)}</div>
+      {used.length ? <div><h4 className="mb-1.5 text-xs font-semibold uppercase tracking-[0.14em] text-ink-2">Used in</h4><p className="text-sm">{used.map(p => p.name).join(' · ')}</p></div> : null}
+      <p className="text-xs text-ink-2">Every entry appears in the dependencies of Chirag&apos;s own repositories or on his résumé.</p>
+    </div>
+  );
+}
+
+function CareerContent({ id }: { id: string }) {
+  const i = career.findIndex(x => x.id === id), c = career[i];
+  if (!c) return null;
+  return (
+    <div className="space-y-3">
+      <div className="text-xs font-semibold uppercase tracking-[0.14em] text-ink-2">Chapter {i + 1} of {career.length} · {c.dates ?? 'dates not listed'}</div>
+      <h3 className="font-serif text-3xl leading-tight">{c.title}</h3>
+      <p className="text-ink-2">{c.org}</p>
+      <p className="text-[15px] leading-relaxed">{c.summary}</p>
+      <ul className="list-disc space-y-1 pl-5 text-sm">{c.points.map(x => <li key={x}>{x}</li>)}</ul>
+    </div>
+  );
+}
+
+function LinkContent() {
+  return (
+    <div className="space-y-3">
+      <img src="/posters/github-profile.jpg" alt="Chirag Gour's GitHub profile" className="w-full rounded-xl border border-line" />
+      <p className="text-sm text-ink-2">Every project in this city lives here, with its source.</p>
+      <a className="btn btn-primary" href={profile.github} target="_blank" rel="noopener noreferrer"><FolderGit2 size={16} /> github.com/CHIRAG-GOUR <ArrowUpRight size={14} /></a>
     </div>
   );
 }
@@ -226,7 +294,7 @@ export default function Panels() {
   }
   const it = interactableById[panel.id];
   if (!it) return null;
-  const body = it.kind === 'game' ? <GameContent /> : it.kind === 'profile' ? <ProfileContent /> : it.kind === 'missions' ? <MissionsContent /> : it.kind === 'about' ? <AboutContent /> : it.kind === 'map' ? <MapContent /> : <DistrictContent id={it.ref as DistrictId} />;
+  const body = it.kind === 'project' ? <ProjectContent id={it.ref!} /> : it.kind === 'skill' ? <SkillContent id={it.ref!} /> : it.kind === 'career' ? <CareerContent id={it.ref!} /> : it.kind === 'link' ? <LinkContent /> : it.kind === 'game' ? <GameContent /> : it.kind === 'profile' ? <ProfileContent /> : it.kind === 'missions' ? <MissionsContent /> : it.kind === 'about' ? <AboutContent /> : it.kind === 'map' ? <MapContent /> : <DistrictContent id={it.ref as DistrictId} />;
   const icon = it.kind === 'game' ? <Play size={16} /> : it.kind === 'profile' ? <Briefcase size={16} /> : it.kind === 'missions' ? <Flag size={16} /> : it.kind === 'map' ? <MapPinned size={16} /> : <Info size={16} />;
-  return <Shell title={it.title} icon={icon} wide={it.kind === 'game' ? 'xl' : it.kind === 'map'}>{body}</Shell>;
+  return <Shell title={it.title} icon={icon} wide={it.kind === 'game' ? 'xl' : it.kind === 'map' || it.kind === 'project'}>{body}</Shell>;
 }
