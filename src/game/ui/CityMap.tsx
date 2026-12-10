@@ -146,7 +146,7 @@ export function Minimap() {
     return () => cancelAnimationFrame(raf);
   }, []);
   return (
-    <div className="relative h-28 w-28 overflow-hidden rounded-full border-2 border-[#fbfaf6] bg-[#dfe5d3] shadow-lg ring-1 ring-black/15 sm:h-40 sm:w-40" aria-label="Minimap">
+    <div className="relative h-28 w-28 overflow-hidden rounded-full border-2 border-[#fbfaf6] bg-[#dfe5d3] shadow-lg ring-1 ring-black/15 sm:h-40 sm:w-40 [@media(max-height:500px)]:h-28! [@media(max-height:500px)]:w-28!" aria-label="Minimap">
       <div ref={layer} className="absolute left-0 top-0" style={{ width: `${ZOOM * 100}%`, height: `${ZOOM * 100}%`, willChange: 'transform' }}>
         <svg viewBox={VIEW} className="h-full w-full">
           <Ground />

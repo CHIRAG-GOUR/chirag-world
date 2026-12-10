@@ -15,10 +15,10 @@ function Shell({ title, icon, children, wide = false }: { title: string; icon: R
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => { ref.current?.focus(); }, []);
   return (
-    <div className="fixed inset-0 z-30 grid place-items-center bg-ink/20 p-4 max-sm:p-0" onMouseDown={(e) => { if (e.target === e.currentTarget) close(); }}>
+    <div className={`fixed inset-0 z-30 grid place-items-center bg-ink/20 p-4 ${wide ? 'max-sm:p-0 [@media(max-height:500px)]:p-0' : ''}`} onMouseDown={(e) => { if (e.target === e.currentTarget) close(); }}>
       <div ref={ref} tabIndex={-1} role="dialog" aria-modal="true" aria-label={title}
-        className={`panel flex max-h-[92vh] w-full flex-col overflow-hidden max-sm:h-dvh max-sm:max-h-dvh max-sm:rounded-none ${wide === 'xl' ? 'max-w-6xl' : wide ? 'max-w-4xl' : 'max-w-xl'}`}>
-        <header className="flex items-center justify-between border-b border-line px-5 py-3 max-sm:px-4 max-sm:pt-[max(0.75rem,env(safe-area-inset-top))]">
+        className={`panel flex max-h-[92vh] w-full flex-col overflow-hidden ${wide ? 'max-sm:h-dvh max-sm:max-h-dvh max-sm:rounded-none! [@media(max-height:500px)]:h-dvh [@media(max-height:500px)]:max-h-dvh [@media(max-height:500px)]:rounded-none! [@media(max-height:500px)]:bg-paper! [@media(max-height:500px)]:border-0! max-sm:border-0! max-sm:bg-paper! max-sm:shadow-none!' : ''} ${wide === 'xl' ? 'max-w-6xl' : wide ? 'max-w-4xl' : 'max-w-xl'}`}>
+        <header className="flex items-center justify-between border-b border-line px-5 py-3 [@media(max-height:500px)]:py-1.5 max-sm:px-4 max-sm:pt-[max(0.75rem,env(safe-area-inset-top))]">
           <h2 className="flex items-center gap-2 text-sm font-semibold uppercase tracking-[0.14em] text-ink-2">{icon}{title}</h2>
           <button className="rounded-md p-1 text-ink-2 hover:bg-paper-2 pointer-coarse:p-2.5" onClick={close} aria-label="Close (Esc)"><X size={18} /></button>
         </header>
@@ -93,7 +93,7 @@ function ProjectContent({ id }: { id: string }) {
       ) : null}
       {usable && use ? (
         <div className="space-y-2">
-          <iframe src={p.live} title={`${p.name}, live`} className="h-[62vh] w-full rounded-xl border border-line bg-white max-sm:h-[68dvh]" allow="camera; microphone; fullscreen; autoplay; clipboard-write; accelerometer; gyroscope" referrerPolicy="no-referrer" loading="lazy" />
+          <iframe src={p.live} title={`${p.name}, live`} className="h-[62vh] w-full rounded-xl border border-line bg-white max-sm:h-[68dvh] [@media(max-height:500px)]:h-[78dvh]" allow="camera; microphone; fullscreen; autoplay; clipboard-write; accelerometer; gyroscope" referrerPolicy="no-referrer" loading="lazy" />
           <p className="text-xs text-ink-2">The live site, running inside the city. If it asks for the camera, allow it in the browser prompt. <a className="underline" href={p.live} target="_blank" rel="noopener noreferrer">Open in a new tab</a></p>
         </div>
       ) : <>
