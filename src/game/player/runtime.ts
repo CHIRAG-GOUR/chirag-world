@@ -8,7 +8,7 @@ export type AnimState = 'idle' | 'walk' | 'jog' | 'run' | 'sprint' | 'start' | '
 export const GAIT = { walk: CLIPS.walk.speed, jog: CLIPS.jog.speed, run: CLIPS.run.speed, sprint: CLIPS.sprint.speed };
 
 export const HOME = {
-  chair: new THREE.Vector3(30, 0, 89.9), // seated at the desk, facing the south wall (+Z)
+  chair: new THREE.Vector3(30, 0, 90.6), // seated at the desk, facing the south wall (+Z)
   standUp: new THREE.Vector3(30, 1.3, 88.6),
   door: new THREE.Vector3(30.1, 0, 80),
   carSpot: new THREE.Vector3(22, 0, 63.4),

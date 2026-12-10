@@ -189,13 +189,53 @@ def _reset(arm):
     bpy.context.view_layer.update()
 
 
+def _key_typing(arm, name, frames=48, fps=30):
+    """Looping typing on top of the seated pose: fingers tap in a staggered rhythm, wrists bob and drift a little.
+    Authored as keyframes in the clip itself (the game adds no procedural arm/hand layer)."""
+    pbs = arm.pose.bones
+    base = {pb.name: pb.matrix_basis.copy() for pb in pbs}
+    X, Zw = Vector((1, 0, 0)), Vector((0, 0, 1))
+    act = bpy.data.actions.get(name)
+    if act:
+        bpy.data.actions.remove(act)
+    act = bpy.data.actions.new(name)
+    act.use_fake_user = True
+    arm.animation_data_create()
+    arm.animation_data.action = act
+    tap = lambda x: max(0.0, math.sin(2 * math.pi * x)) ** 4  # short, sharp key presses
+    for f in range(frames + 1):
+        t = (f % frames) / frames  # last frame == first: seamless loop
+        for pb in pbs:
+            pb.matrix_basis = base[pb.name]
+        bpy.context.view_layer.update()
+        for s, ph in (("l", 0.0), ("r", 0.37)):
+            _bend(arm, f"lowerarm_{s}", X, 0.02 * math.sin(2 * math.pi * (2 * t + ph)))
+            _bend(arm, f"lowerarm_{s}", Zw, 0.035 * math.sin(2 * math.pi * (t + ph)))
+            _bend(arm, f"hand_{s}", X, 0.05 * math.sin(2 * math.pi * (4 * t + ph)))
+            for k, fin in enumerate(("index", "middle", "ring", "pinky")):
+                press = tap(3 * t + ph + k * 0.29) if fin != "pinky" else 0.3 * tap(t + ph + 0.5)
+                _bend(arm, f"{fin}_01_{s}", X, 0.12 + 0.30 * press)
+                _bend(arm, f"{fin}_02_{s}", X, 0.18 + 0.22 * press)
+                _bend(arm, f"{fin}_03_{s}", X, 0.10 + 0.08 * press)
+            _bend(arm, f"thumb_02_{s}", X, 0.15 + 0.2 * tap(2 * t + ph + 0.6))  # space bar
+        for pb in pbs:
+            pb.rotation_mode = "QUATERNION"
+            pb.keyframe_insert("rotation_quaternion", frame=f + 1)
+            pb.keyframe_insert("location", frame=f + 1)
+    act.use_frame_range = True
+    act.frame_start, act.frame_end = 1, frames + 1
+    for pb in pbs:
+        pb.matrix_basis = base[pb.name]
+    return {"loop": True, "seconds": round(frames / fps, 4), "speed": 0.0}
+
+
 def bake_seated(arm):
     """'sit' = desk chair, hands on keyboard; 'drive' = car seat, hands on wheel. Character faces -Y."""
     D = Vector((0, -1, 0))   # forward
     DN = Vector((0, 0, -1))
     out = {}
     for name, hip_lift, hand_fwd, hand_h, hand_w, lean in (
-        ("sit", 0.0, 0.40, 0.0, 0.17, 0.10),
+        ("sit", 0.0, 0.30, 0.27, 0.15, 0.10),
         ("drive", 0.0, 0.42, 0.20, 0.20, -0.22),
     ):
         bpy.ops.object.mode_set(mode="POSE")
@@ -207,7 +247,7 @@ def bake_seated(arm):
         _bend(arm, "spine_02", Vector((1, 0, 0)), -lean * 0.5)
         # thighs forward and slightly apart, shins down, feet flat
         for s, sx in (("l", 1), ("r", -1)):
-            _aim(arm, f"thigh_{s}", D + Vector((sx * 0.12, 0, -0.08 if name == "sit" else 0.12)))
+            _aim(arm, f"thigh_{s}", D + Vector((sx * 0.12, 0, -0.2 if name == "sit" else 0.12)))
             _aim(arm, f"calf_{s}", DN + D * (0.08 if name == "sit" else 0.75))
             _aim(arm, f"foot_{s}", D + DN * 0.35)
         bpy.context.view_layer.update()
@@ -230,11 +270,16 @@ def bake_seated(arm):
             _aim(arm, f"upperarm_{s}", upper_dir)
             elbow = mw @ pbs[f"lowerarm_{s}"].head
             _aim(arm, f"lowerarm_{s}", sh + d.normalized() * dist - elbow)
-            _aim(arm, f"hand_{s}", D + DN * (0.35 if name == "sit" else -0.1))
+            _aim(arm, f"hand_{s}", D + DN * (0.0 if name == "sit" else -0.1))
+            if name == "sit":  # palms down on the keys: level the pinky side with the index side
+                _bend(arm, f"hand_{s}", D, sx * 0.8)
         _bend(arm, "head", Vector((1, 0, 0)), -0.12 if name == "sit" else 0.05)
-        _key_static(arm, name)
+        if name == "sit":
+            out[name] = _key_typing(arm, name)
+        else:
+            _key_static(arm, name)
+            out[name] = {"loop": False, "seconds": 0.0, "speed": 0.0}
         bpy.ops.object.mode_set(mode="OBJECT")
-        out[name] = {"loop": False, "seconds": 0.0, "speed": 0.0}
     _reset(arm)
     return out
 

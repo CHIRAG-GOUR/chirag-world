@@ -3,11 +3,13 @@
 // The posters are Chirag's own wallpaper picks (public/posters); the figures are original.
 import { Suspense, useMemo } from 'react';
 import * as THREE from 'three';
+import { useFrame } from '@react-three/fiber';
 import { RoundedBox, Text, useTexture } from '@react-three/drei';
 import { RigidBody, CuboidCollider } from '@react-three/rapier';
 import { useMaterials } from './materials';
 import { FONT_UI } from './Plaza';
 import DeskSetup from './DeskSetup';
+import RoomProps from './RoomProps';
 
 // house shell (world coords)
 const X0 = 23, X1 = 37, Z0 = 80, Z1 = 92, H = 3.6, T = 0.3;
@@ -74,22 +76,116 @@ function Sofa({ fabric, cushion }: { fabric: THREE.Material; cushion: THREE.Mate
   );
 }
 
-function screenTexture() {
-  const c = document.createElement('canvas');
-  c.width = 512; c.height = 320;
-  const g = c.getContext('2d')!;
-  g.fillStyle = '#1e1f24'; g.fillRect(0, 0, 512, 320);
-  g.fillStyle = '#26272d'; g.fillRect(0, 0, 90, 320);
-  g.fillStyle = '#2c2d33'; g.fillRect(0, 0, 512, 22);
-  const colors = ['#c678dd', '#61afef', '#98c379', '#e5c07b', '#abb2bf', '#56b6c2'];
-  for (let i = 0; i < 17; i++) {
-    let x = 104 + (i % 4 === 0 ? 0 : 18 * (1 + (i % 3)));
-    for (let k = 0; k < 4; k++) { const w = 18 + Math.random() * 70; g.fillStyle = colors[(i + k) % colors.length]; g.fillRect(x, 32 + i * 16, w, 7); x += w + 8; }
+// Laptop: VS Code (Dark Modern) with drive.ts typing itself out line by line, then starting over.
+const CODE = [
+  "import { TUNE, GEARS, curve, aero } from './tune';",
+  '',
+  '// handling model, fixed 120 Hz step',
+  'export function step(s: Drive, input: Input, dt: number) {',
+  '  const lock = TUNE.maxLock / (1 + s.fwd / TUNE.lockFalloff);',
+  '  s.steer += (input.steer * lock - s.steer) * TUNE.steerRate * dt;',
+  '  const torque = curve(s.rpm) * TUNE.power * input.throttle;',
+  '  s.fwd += (torque * GEARS[s.gear] - aero(s.fwd)) * dt;',
+  '  s.yawRate = (s.fwd / TUNE.wheelBase) * Math.tan(s.steer);',
+  '  s.yaw += s.yawRate * dt;',
+  '  if (s.rpm > 7800) shift(s, +1); // 6-speed auto',
+  '  return s;',
+  '}',
+];
+const KW = /\b(import|from|export|function|const|return|if|await|number)\b/;
+const SW = 1024, SH = 640;
+const screen = (() => {
+  if (typeof document === 'undefined') return null;
+  const c = document.createElement('canvas'); c.width = SW; c.height = SH;
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+  return { c, g: c.getContext('2d')!, t, chars: 0, acc: 0, drawn: -1 };
+})();
+const TOTAL = CODE.reduce((n, l) => n + l.length + 1, 0);
+const MONO = '"Cascadia Code", Consolas, "Courier New", monospace';
+const UI = '"Segoe UI", system-ui, sans-serif';
+
+function vsChrome(g: CanvasRenderingContext2D) {
+  // title bar, activity bar, explorer, tabs, breadcrumbs, status bar
+  g.fillStyle = '#1f1f1f'; g.fillRect(0, 0, SW, SH);
+  g.fillStyle = '#181818'; g.fillRect(0, 0, SW, 34);
+  g.font = `13px ${UI}`; g.fillStyle = '#cccccc'; g.textAlign = 'center';
+  g.fillText('drive.ts — chirag-world — Visual Studio Code', SW / 2, 22); g.textAlign = 'left';
+  ['#ff5f57', '#febc2e', '#28c840'].forEach((c, i) => { g.fillStyle = c; g.beginPath(); g.arc(SW - 70 + i * 22, 17, 6, 0, 7); g.fill(); });
+  g.fillStyle = '#181818'; g.fillRect(0, 34, 48, SH - 60);
+  g.fillStyle = '#0078d4'; g.fillRect(0, 44, 2, 40);
+  g.strokeStyle = '#d7d7d7'; g.lineWidth = 2; g.strokeRect(14, 52, 18, 22);           // explorer
+  g.strokeStyle = '#868686'; g.beginPath(); g.arc(22, 112, 8, 0, 7); g.moveTo(28, 118); g.lineTo(34, 124); g.stroke(); // search
+  g.beginPath(); g.arc(18, 160, 4, 0, 7); g.arc(28, 150, 4, 0, 7); g.moveTo(18, 156); g.lineTo(18, 146); g.stroke(); // git
+  g.strokeRect(14, 192, 18, 18);                                                          // extensions
+  g.fillStyle = '#181818'; g.fillRect(48, 34, 210, SH - 60);
+  g.font = `11px ${UI}`; g.fillStyle = '#cccccc'; g.fillText('EXPLORER', 66, 56);
+  g.font = `bold 11px ${UI}`; g.fillText('˅ CHIRAG-WORLD', 58, 80);
+  const tree: [string, number, string, boolean?][] = [
+    ['src', 0, '#cccccc'], ['game', 1, '#cccccc'], ['audio', 2, '#cccccc'], ['camera', 2, '#cccccc'],
+    ['vehicle', 2, '#cccccc'], ['Car.tsx', 3, '#4fc1ff'], ['drive.ts', 3, '#4fc1ff', true], ['tune.ts', 3, '#4fc1ff'],
+    ['world', 2, '#cccccc'], ['Home.tsx', 3, '#4fc1ff'], ['package.json', 0, '#cbcb41'], ['README.md', 0, '#519aba'],
+  ];
+  g.font = `13px ${UI}`;
+  tree.forEach(([n, d, c, sel], i) => {
+    const y = 104 + i * 22;
+    if (sel) { g.fillStyle = '#37373d'; g.fillRect(48, y - 15, 210, 22); g.fillStyle = '#0078d4'; g.fillRect(48, y - 15, 1, 22); }
+    g.fillStyle = c; g.fillText((n.includes('.') ? '' : '˅ ') + n, 66 + d * 14, y);
+  });
+  g.fillStyle = '#181818'; g.fillRect(258, 34, SW - 258, 36);
+  g.fillStyle = '#1f1f1f'; g.fillRect(258, 34, 130, 36); g.fillStyle = '#0078d4'; g.fillRect(258, 34, 130, 2);
+  g.font = `13px ${UI}`; g.fillStyle = '#3178c6'; g.fillText('TS', 272, 57); g.fillStyle = '#ffffff'; g.fillText('drive.ts', 296, 57);
+  g.fillStyle = '#9d9d9d'; g.fillText('×', 368, 57);
+  g.fillStyle = '#3178c6'; g.fillText('TS', 404, 57); g.fillStyle = '#9d9d9d'; g.fillText('Car.tsx', 428, 57);
+  g.font = `12px ${UI}`; g.fillStyle = '#a9a9a9'; g.fillText('src › game › vehicle › drive.ts › step', 272, 88);
+  g.fillStyle = '#0078d4'; g.fillRect(0, SH - 26, SW, 26);
+  g.fillStyle = '#ffffff'; g.font = `12px ${UI}`;
+  g.fillText('⎇ main', 12, SH - 8); g.fillText('⊗ 0  ⚠ 0', 90, SH - 8);
+  g.fillText('Ln 12, Col 4    Spaces: 2    UTF-8    LF    { } TypeScript    Prettier', SW - 470, SH - 8);
+}
+
+function drawCode(chars: number, cursorOn: boolean) {
+  const { g } = screen!;
+  vsChrome(g);
+  g.font = `15px ${MONO}`;
+  let left = chars, y = 120, lastLine = 0;
+  for (let i = 0; i < CODE.length && left >= 0; i++, y += 24) {
+    const line = CODE[i].slice(0, Math.max(0, left)); left -= CODE[i].length + 1; lastLine = i;
+    if (left < 0) { g.fillStyle = '#282828'; g.fillRect(258, y - 17, SW - 258 - 90, 24); }
+    g.fillStyle = left < 0 ? '#cccccc' : '#6e7681'; g.textAlign = 'right'; g.fillText(String(i + 1), 300, y); g.textAlign = 'left';
+    let x = 320;
+    const comment = line.indexOf('//');
+    const code = comment >= 0 ? line.slice(0, comment) : line;
+    for (const part of code.split(/('[^']*'?)/)) {
+      if (!part) continue;
+      if (part.startsWith("'")) { g.fillStyle = '#ce9178'; g.fillText(part, x, y); x += g.measureText(part).width; continue; }
+      for (const word of part.split(/(\b\w+\b)/)) {
+        if (!word) continue;
+        g.fillStyle = KW.test(word) && /^\w+$/.test(word) ? (word === 'number' ? '#4ec9b0' : /^(import|from|export|return|if|await)$/.test(word) ? '#c586c0' : '#569cd6')
+          : /^[A-Z][A-Z_]+$/.test(word) ? '#4fc1ff' : /^[A-Z]/.test(word) ? '#4ec9b0' : /^\d/.test(word) ? '#b5cea8'
+          : /^\w+$/.test(word) ? '#9cdcfe' : '#d4d4d4';
+        g.fillText(word, x, y); x += g.measureText(word).width;
+      }
+    }
+    if (comment >= 0) { g.fillStyle = '#6a9955'; const c = line.slice(comment); g.fillText(c, x, y); x += g.measureText(c).width; }
+    if (left < 0 && cursorOn) { g.fillStyle = '#aeafad'; g.fillRect(x + 1, y - 16, 2, 20); }
   }
-  for (let i = 0; i < 12; i++) { g.fillStyle = '#5c6370'; g.fillRect(12, 34 + i * 18, 50 + Math.random() * 20, 6); }
-  const t = new THREE.CanvasTexture(c);
-  t.colorSpace = THREE.SRGBColorSpace;
-  return t;
+  // minimap: faint bars mirroring the typed lines
+  g.fillStyle = '#1f1f1f'; g.fillRect(SW - 90, 70, 90, SH - 96);
+  for (let i = 0; i <= lastLine; i++) { g.fillStyle = 'rgba(156,220,254,0.35)'; g.fillRect(SW - 80, 78 + i * 4, Math.min(70, CODE[i].length * 1.1), 2); }
+  screen!.t.needsUpdate = true;
+}
+
+function CodeTyping() {
+  useFrame((st, dt) => {
+    if (!screen) return;
+    screen.acc += dt;
+    if (screen.acc < 0.06) return;
+    screen.acc = 0;
+    screen.chars = screen.chars > TOTAL + 80 ? 0 : screen.chars + 1 + Math.floor(Math.random() * 3); // ~2 s pause on the finished file
+    const key = Math.min(screen.chars, TOTAL) * 2 + (Math.floor(st.clock.elapsedTime * 2) % 2);
+    if (key !== screen.drawn) { screen.drawn = key; drawCode(Math.min(screen.chars, TOTAL), key % 2 === 0); }
+  });
+  return null;
 }
 
 function Figure({ position, colors }: { position: [number, number, number]; colors: [string, string, string] }) {
@@ -129,7 +225,6 @@ function plankFloor() {
 
 export default function Home() {
   const M = useMaterials();
-  const tex = useMemo(() => ({ screen: screenTexture() }), []);
   const fabric = useMemo(() => new THREE.MeshStandardMaterial({ color: '#4a5563', roughness: 0.95 }), []);
   const cushion = useMemo(() => new THREE.MeshStandardMaterial({ color: '#566273', roughness: 0.95 }), []);
   const cladding = useMemo(() => new THREE.MeshStandardMaterial({ color: '#efe8da', roughness: 0.85 }), []);
@@ -191,7 +286,9 @@ export default function Home() {
       <pointLight position={[29.5, 3.0, 88.6]} intensity={7} distance={10} decay={2} color="#ffcf9a" castShadow={false} />
       <pointLight position={[26, 2.6, 84]} intensity={4} distance={9} decay={2} color="#8fb4ff" />
 
-      <DeskSetup screen={tex.screen} />
+      {screen ? <DeskSetup screen={screen.t} /> : null}
+      <CodeTyping />
+      <RoomProps />
 
       {/* posters: own Suspense so the city never waits on them */}
       <Suspense fallback={null}><Posters /><ArcadeTv /></Suspense>

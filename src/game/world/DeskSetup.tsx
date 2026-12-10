@@ -1,12 +1,12 @@
 'use client';
 /* eslint-disable react-hooks/immutability -- the live clock texture is redrawn imperatively in useFrame */
-// Cosy developer desk corner: walnut desk on a dark base, laptop, riser with a curved monitor showing
-// the live time, speakers, headphones, coffee, phone, floating shelf with plants + clock, acoustic
-// foam panels, curtains and an ergonomic chair. Original design.
-import { useMemo, useRef } from 'react';
+// Cosy developer desk corner: walnut desk on a dark base, gaming laptop + mouse, riser with a TV playing a muted
+// music video, speakers, headphones, coffee, phone, floating shelf with plants + clock, curtains and an ergonomic chair. Original design.
+import { Suspense, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
-import { RoundedBox } from '@react-three/drei';
+import { RoundedBox, Text, useVideoTexture } from '@react-three/drei';
+import { FONT_UI } from './Plaza';
 
 const FLOOR = 0.24;
 const DESK = { x: 30, z: 91.28, w: 2.1, d: 0.92, h: 0.74 };
@@ -57,28 +57,6 @@ function useLiveClock(w = 512, h = 200, color = '#f2f2f2', bg = '#0c0d10') {
   return tex;
 }
 
-function FoamPanel({ position }: { position: [number, number, number] }) {
-  const ref = useRef<THREE.InstancedMesh>(null);
-  const cols = 8, rows = 10, cell = 0.11;
-  const geo = useMemo(() => { const g = new THREE.ConeGeometry(cell * 0.7, cell * 0.55, 4); g.rotateX(-Math.PI / 2); g.rotateZ(Math.PI / 4); return g; }, []);
-  const mat = useMemo(() => new THREE.MeshStandardMaterial({ color: '#3a3d44', roughness: 1, flatShading: true }), []);
-  const set = (el: THREE.InstancedMesh | null) => {
-    if (!el) return;
-    const m = new THREE.Matrix4();
-    let i = 0;
-    for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
-      m.makeTranslation((c - (cols - 1) / 2) * cell, (r - (rows - 1) / 2) * cell, cell * 0.27);
-      el.setMatrixAt(i++, m);
-    }
-    el.instanceMatrix.needsUpdate = true;
-  };
-  return (
-    <group position={position} rotation-y={Math.PI}>
-      <mesh position={[0, 0, 0.005]} material={mat}><boxGeometry args={[cols * cell + 0.02, rows * cell + 0.02, 0.02]} /></mesh>
-      <instancedMesh ref={(el) => { ref.current = el; set(el); }} args={[geo, mat, cols * rows]} castShadow />
-    </group>
-  );
-}
 
 function Plant({ position, scale = 1 }: { position: [number, number, number]; scale?: number }) {
   const leaf = useMemo(() => new THREE.MeshStandardMaterial({ color: '#4f9a3a', roughness: 0.7, flatShading: true }), []);
@@ -111,22 +89,83 @@ function Speaker({ position }: { position: [number, number, number] }) {
   );
 }
 
+/** Muted music-video loop on the TV behind the laptop (the song is seen, not heard). */
+function TvScreen() {
+  const tex = useVideoTexture('/posters/tv-without-me.mp4', { muted: true, loop: true, start: true, playsInline: true });
+  return <mesh rotation-y={Math.PI} position={[0, 0, -0.022]}><planeGeometry args={[1.08, 0.608]} /><meshBasicMaterial map={tex} toneMapped={false} /></mesh>;
+}
+
+// 16" gaming laptop in shadow black: thin-bezel 16:10 panel, per-key RGB board with numpad, diamond lid emblem.
+const keyboardTex = (() => {
+  if (typeof document === 'undefined') return null;
+  const c = document.createElement('canvas'); c.width = 512; c.height = 176;
+  const g = c.getContext('2d')!;
+  g.fillStyle = '#08090b'; g.fillRect(0, 0, 512, 176);
+  const grad = g.createLinearGradient(0, 0, 512, 0); // 4-zone backlight
+  ['#00e5ff', '#3d7bff', '#b03dff', '#ff2d55'].forEach((col, i) => grad.addColorStop(i / 3, col));
+  const rows = [14, 14, 14, 13, 12, 9];
+  rows.forEach((n, r) => {
+    const y = 8 + r * 27, kw = 406 / n;
+    for (let i = 0; i < n; i++) {
+      const w = r === 5 && i === 3 ? kw * 4 : kw; // space bar
+      const x = 6 + i * kw + (r === 5 && i > 3 ? kw * 3 : 0);
+      if (r === 5 && i > 6) continue;
+      g.fillStyle = grad; g.fillRect(x, y, w - 3, 23);
+      g.fillStyle = '#16171b'; g.fillRect(x + 1.5, y + 1.5, w - 6, 20);
+    }
+  });
+  for (let r = 0; r < 6; r++) for (let i = 0; i < 4; i++) { g.fillStyle = grad; g.fillRect(424 + i * 21, 8 + r * 27, 18, 23); g.fillStyle = '#16171b'; g.fillRect(425.5 + i * 21, 9.5 + r * 27, 15, 20); }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+  return t;
+})();
+
+function OmenLaptop({ screen, position }: { screen: THREE.Texture; position: [number, number, number] }) {
+  const shell = useMemo(() => new THREE.MeshStandardMaterial({ color: '#141519', roughness: 0.42, metalness: 0.55 }), []);
+  return (
+    <group position={position}>
+      <RoundedBox args={[0.369, 0.022, 0.255]} radius={0.007} material={shell} />
+      <mesh position={[0, 0.0115, 0.035]} rotation-x={-Math.PI / 2}><planeGeometry args={[0.34, 0.117]} /><meshStandardMaterial map={keyboardTex} emissiveMap={keyboardTex} emissive="#ffffff" emissiveIntensity={0.9} roughness={0.6} /></mesh>
+      <RoundedBox args={[0.13, 0.002, 0.075]} radius={0.001} position={[-0.03, 0.0112, -0.075]}><meshStandardMaterial color="#1c1d22" roughness={0.3} metalness={0.4} /></RoundedBox>
+      <mesh position={[0, 0.006, -0.128]}><boxGeometry args={[0.3, 0.003, 0.002]} /><meshStandardMaterial color="#0b0b0d" emissive="#ff2d55" emissiveIntensity={0.25} /></mesh>
+      <group position={[0, 0.011, 0.124]} rotation-x={-0.32}>
+        <RoundedBox args={[0.369, 0.235, 0.009]} radius={0.004} position={[0, 0.1175, 0]} material={shell} />
+        <mesh position={[0, 0.122, -0.0047]} rotation-y={Math.PI}><planeGeometry args={[0.352, 0.22]} /><meshBasicMaterial map={screen} toneMapped={false} /></mesh>
+        <mesh position={[0, 0.12, 0.0047]} rotation-z={Math.PI / 4}><planeGeometry args={[0.03, 0.03]} /><meshStandardMaterial color="#c9ccd2" metalness={1} roughness={0.2} /></mesh>
+      </group>
+    </group>
+  );
+}
+
+// Ergonomic right-handed gaming mouse: matte black shell, split buttons, side buttons, RGB underglow.
+function GamingMouse({ position }: { position: [number, number, number] }) {
+  return (
+    <group position={position} rotation-y={Math.PI + 0.12}>
+      <mesh position={[0, 0.016, 0.004]} scale={[0.034, 0.02, 0.064]}><sphereGeometry args={[1, 28, 18, 0, Math.PI * 2, 0, Math.PI / 2]} /><meshStandardMaterial color="#121316" roughness={0.55} metalness={0.2} /></mesh>
+      <mesh position={[0.004, 0.004, 0.004]} scale={[0.035, 0.004, 0.065]}><cylinderGeometry args={[1, 1, 1, 28]} /><meshStandardMaterial color="#0c0c0f" emissive="#ff2d55" emissiveIntensity={0.8} /></mesh>
+      <mesh position={[0, 0.0345, -0.03]} rotation-x={0.5}><boxGeometry args={[0.0012, 0.004, 0.045]} /><meshStandardMaterial color="#050506" /></mesh>
+      <mesh position={[0, 0.0352, -0.032]} rotation-z={Math.PI / 2}><cylinderGeometry args={[0.0075, 0.0075, 0.006, 16]} /><meshStandardMaterial color="#2a2b30" emissive="#00e5ff" emissiveIntensity={0.6} /></mesh>
+      {[-0.006, 0.012].map(z => <mesh key={z} position={[-0.0335, 0.018, z]}><boxGeometry args={[0.003, 0.006, 0.014]} /><meshStandardMaterial color="#2a2b30" roughness={0.3} /></mesh>)}
+      <mesh position={[0, 0.03, 0.03]} rotation-x={-Math.PI / 2 + 0.4} rotation-z={Math.PI / 4}><planeGeometry args={[0.009, 0.009]} /><meshBasicMaterial color="#ff2d55" toneMapped={false} /></mesh>
+    </group>
+  );
+}
+
 function Chair() {
   const shell = useMemo(() => new THREE.MeshStandardMaterial({ color: '#d4d6da', roughness: 0.5 }), []);
   const mesh = useMemo(() => new THREE.MeshStandardMaterial({ color: '#b9bcc2', roughness: 0.8 }), []);
   const dark = useMemo(() => new THREE.MeshStandardMaterial({ color: '#2b2d31', roughness: 0.5, metalness: 0.4 }), []);
   return (
-    <group position={[30, FLOOR, 89.9]}>
-      <RoundedBox args={[0.56, 0.09, 0.54]} radius={0.04} position={[0, 0.5, 0]} material={shell} castShadow />
-      <RoundedBox args={[0.5, 0.7, 0.06]} radius={0.03} position={[0, 0.98, -0.3]} rotation-x={-0.12} material={mesh} castShadow />
-      <RoundedBox args={[0.3, 0.14, 0.06]} radius={0.03} position={[0, 1.42, -0.36]} rotation-x={-0.2} material={shell} castShadow />
+    <group position={[30, FLOOR, 90.6]}>
+      <RoundedBox args={[0.56, 0.09, 0.54]} radius={0.04} position={[0, 0.43, 0]} material={shell} castShadow />
+      <RoundedBox args={[0.5, 0.7, 0.06]} radius={0.03} position={[0, 0.91, -0.3]} rotation-x={-0.12} material={mesh} castShadow />
+      <RoundedBox args={[0.3, 0.14, 0.06]} radius={0.03} position={[0, 1.35, -0.36]} rotation-x={-0.2} material={shell} castShadow />
       {[-1, 1].map(s => (
         <group key={s}>
-          <mesh position={[0.3 * s, 0.62, -0.02]} material={shell}><boxGeometry args={[0.04, 0.2, 0.04]} /></mesh>
-          <RoundedBox args={[0.07, 0.03, 0.26]} radius={0.012} position={[0.3 * s, 0.72, 0.02]} material={shell} />
+          <mesh position={[0.3 * s, 0.55, -0.02]} material={shell}><boxGeometry args={[0.04, 0.2, 0.04]} /></mesh>
+          <RoundedBox args={[0.07, 0.03, 0.26]} radius={0.012} position={[0.3 * s, 0.65, 0.02]} material={shell} />
         </group>
       ))}
-      <mesh position={[0, 0.27, 0]} material={dark}><cylinderGeometry args={[0.03, 0.035, 0.42, 12]} /></mesh>
+      <mesh position={[0, 0.235, 0]} material={dark}><cylinderGeometry args={[0.03, 0.035, 0.35, 12]} /></mesh>
       {Array.from({ length: 5 }, (_, i) => {
         const a = (i / 5) * Math.PI * 2;
         return (
@@ -143,10 +182,7 @@ function Chair() {
 export default function DeskSetup({ screen }: { screen: THREE.Texture }) {
   const walnut = useMemo(() => new THREE.MeshStandardMaterial({ map: walnutTexture(), roughness: 0.42, metalness: 0.05 }), []);
   const base = useMemo(() => new THREE.MeshStandardMaterial({ color: '#3c3f45', roughness: 0.6 }), []);
-  const clockMain = useLiveClock();
   const clockSmall = useLiveClock(256, 110, '#e9e9e9', '#16171a');
-  const curve = useMemo(() => new THREE.CylinderGeometry(1.05, 1.05, 0.34, 32, 1, true, Math.PI - 0.32, 0.64), []);
-  const curveFrame = useMemo(() => new THREE.CylinderGeometry(1.035, 1.035, 0.37, 32, 1, true, Math.PI - 0.34, 0.68), []);
   const curtainGeo = useMemo(() => {
     const g = new THREE.PlaneGeometry(1.0, 2.6, 24, 1);
     const p = g.attributes.position as THREE.BufferAttribute;
@@ -165,19 +201,21 @@ export default function DeskSetup({ screen }: { screen: THREE.Texture }) {
       ))}
       <mesh position={[DESK.x, FLOOR + 0.36, DESK.z + DESK.d / 2 - 0.05]} material={base}><boxGeometry args={[DESK.w - 0.9, 0.6, 0.03]} /></mesh>
 
-      {/* riser + curved monitor showing the live time, blue backlight */}
+      {/* riser + TV playing a muted music video, blue bias light on the wall */}
       <RoundedBox args={[1.15, 0.05, 0.32]} radius={0.015} position={[DESK.x, top + 0.18, DESK.z + 0.24]} material={walnut} castShadow />
       {[-0.5, 0.5].map(x => <mesh key={x} position={[DESK.x + x, top + 0.09, DESK.z + 0.24]} material={base}><boxGeometry args={[0.04, 0.14, 0.26]} /></mesh>)}
-      <group position={[DESK.x, top + 0.47, DESK.z + 1.25]}>
-        <mesh geometry={curveFrame}><meshStandardMaterial color="#121316" roughness={0.4} side={THREE.DoubleSide} /></mesh>
-        <mesh geometry={curve} position={[0, 0, 0]} scale={[0.995, 1, 0.995]}><meshBasicMaterial map={clockMain} toneMapped={false} /></mesh>
+      <group position={[DESK.x, top + 0.545, DESK.z + 0.3]}>
+        <RoundedBox args={[1.12, 0.65, 0.04]} radius={0.012}><meshStandardMaterial color="#111214" roughness={0.35} metalness={0.4} /></RoundedBox>
+        <Suspense fallback={null}><TvScreen /></Suspense>
+        <Text font={FONT_UI} fontSize={0.018} color="#d8d8d8" position={[0.5, -0.316, -0.022]} rotation-y={Math.PI} anchorX="left" anchorY="middle" letterSpacing={0.12}>NOW PLAYING · WITHOUT ME · MUTED</Text>
+        <mesh position={[0, -0.36, 0]}><boxGeometry args={[0.06, 0.1, 0.03]} /><meshStandardMaterial color="#1a1b1e" /></mesh>
+        <mesh position={[0, -0.41, 0]}><boxGeometry args={[0.34, 0.012, 0.16]} /><meshStandardMaterial color="#1a1b1e" metalness={0.5} roughness={0.4} /></mesh>
       </group>
-      <mesh position={[DESK.x, top + 0.26, DESK.z + 0.26]}><cylinderGeometry args={[0.1, 0.12, 0.02, 24]} /><meshStandardMaterial color="#e9eef2" roughness={0.3} /></mesh>
-      <mesh position={[DESK.x, top + 0.47, DESK.z + 0.36]}><planeGeometry args={[0.9, 0.5]} /><meshBasicMaterial color="#3b82f6" transparent opacity={0.35} toneMapped={false} /></mesh>
+      <mesh position={[DESK.x, top + 0.55, DESK.z + 0.55]} rotation-y={Math.PI}><planeGeometry args={[1.5, 0.9]} /><meshBasicMaterial color="#3b82f6" transparent opacity={0.3} toneMapped={false} /></mesh>
       <pointLight position={[DESK.x, top + 0.5, DESK.z + 0.42]} intensity={3} distance={2.2} color="#5b9bff" />
 
-      {/* headphones resting on the monitor corner */}
-      <group position={[DESK.x + 0.38, top + 0.66, DESK.z + 0.26]} rotation-z={-0.2}>
+      {/* headphones resting on the TV corner */}
+      <group position={[DESK.x + 0.4, top + 0.88, DESK.z + 0.3]} rotation-z={-0.2}>
         <mesh rotation-x={Math.PI / 2}><torusGeometry args={[0.09, 0.012, 8, 24, Math.PI]} /><meshStandardMaterial color="#e9e9ee" roughness={0.4} /></mesh>
         {[-1, 1].map(s => <mesh key={s} position={[0.09 * s, -0.02, 0]} rotation-z={Math.PI / 2}><cylinderGeometry args={[0.045, 0.045, 0.035, 20]} /><meshStandardMaterial color="#5d6388" roughness={0.45} /></mesh>)}
       </group>
@@ -188,21 +226,13 @@ export default function DeskSetup({ screen }: { screen: THREE.Texture }) {
 
       {/* desk mat, laptop, mouse, phone, coffee */}
       <RoundedBox args={[0.9, 0.006, 0.4]} radius={0.003} position={[DESK.x + 0.05, top + 0.038, DESK.z - 0.18]}><meshStandardMaterial color="#1c1d20" roughness={0.9} /></RoundedBox>
-      <group position={[DESK.x - 0.05, top + 0.042, DESK.z - 0.2]}>
-        <RoundedBox args={[0.36, 0.022, 0.25]} radius={0.008}><meshStandardMaterial color="#17181b" roughness={0.35} metalness={0.5} /></RoundedBox>
-        <mesh position={[0, 0.0115, 0.012]}><boxGeometry args={[0.32, 0.003, 0.13]} /><meshStandardMaterial color="#0d0e10" emissive="#2a7bbf" emissiveIntensity={0.7} /></mesh>
-        <mesh position={[0, 0.012, 0.124]}><boxGeometry args={[0.28, 0.01, 0.01]} /><meshStandardMaterial color="#b87333" metalness={0.8} roughness={0.3} /></mesh>
-        <group position={[0, 0.012, 0.124]} rotation-x={-0.3}>
-          <RoundedBox args={[0.36, 0.23, 0.01]} radius={0.004} position={[0, 0.115, 0]}><meshStandardMaterial color="#17181b" roughness={0.35} metalness={0.5} /></RoundedBox>
-          <mesh position={[0, 0.118, -0.006]} rotation-y={Math.PI}><planeGeometry args={[0.33, 0.2]} /><meshBasicMaterial map={screen} toneMapped={false} /></mesh>
-        </group>
-      </group>
-      <mesh position={[DESK.x + 0.33, top + 0.055, DESK.z - 0.2]} scale={[1, 0.55, 1.5]}><sphereGeometry args={[0.035, 18, 12]} /><meshStandardMaterial color="#f2f2f0" roughness={0.35} /></mesh>
+      <OmenLaptop screen={screen} position={[DESK.x, top + 0.042, DESK.z - 0.33]} />
+      <GamingMouse position={[DESK.x - 0.34, top + 0.041, DESK.z - 0.24]} />
       <group position={[DESK.x - 0.55, top + 0.04, DESK.z - 0.22]} rotation-y={0.3}>
         <RoundedBox args={[0.075, 0.008, 0.16]} radius={0.003}><meshStandardMaterial color="#f4f4f2" roughness={0.25} /></RoundedBox>
         <mesh position={[0.012, 0.005, -0.045]}><torusGeometry args={[0.016, 0.0015, 6, 24]} /><meshStandardMaterial color="#ffffff" emissive="#ffffff" emissiveIntensity={1.4} /></mesh>
       </group>
-      <group position={[DESK.x + 0.62, top + 0.036, DESK.z - 0.16]}>
+      <group position={[DESK.x + 0.7, top + 0.036, DESK.z - 0.3]}>
         <mesh><cylinderGeometry args={[0.07, 0.065, 0.008, 24]} /><meshStandardMaterial color="#f4f2ee" roughness={0.3} /></mesh>
         <mesh position={[0, 0.04, 0]}><cylinderGeometry args={[0.04, 0.033, 0.07, 24]} /><meshStandardMaterial color="#f4f2ee" roughness={0.3} /></mesh>
         <mesh position={[0, 0.072, 0]} rotation-x={-Math.PI / 2}><circleGeometry args={[0.036, 20]} /><meshStandardMaterial color="#4a2a17" roughness={0.2} /></mesh>
@@ -218,9 +248,6 @@ export default function DeskSetup({ screen }: { screen: THREE.Texture }) {
         <mesh position={[0, 0, -0.051]} rotation-y={Math.PI}><planeGeometry args={[0.3, 0.13]} /><meshBasicMaterial map={clockSmall} toneMapped={false} /></mesh>
       </group>
 
-      {/* acoustic foam panels flanking the desk */}
-      <FoamPanel position={[DESK.x - 1.55, FLOOR + 1.75, 91.84]} />
-      <FoamPanel position={[DESK.x + 1.55, FLOOR + 1.75, 91.84]} />
 
       {/* curtains framing the west window */}
       {[82.15, 85.85].map(z => (

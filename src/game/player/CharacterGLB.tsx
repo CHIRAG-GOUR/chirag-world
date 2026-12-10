@@ -18,7 +18,7 @@ useGLTF.preload(CHARACTER_URL);
 type ClipName = keyof typeof CLIPS;
 const LOCO = ['walk', 'jog', 'run', 'sprint'] as const;   // ordered by speed; each is its own gait
 const STRIDE = Object.fromEntries(LOCO.map(n => [n, CLIPS[n].speed * CLIPS[n].seconds])) as Record<(typeof LOCO)[number], number>;
-const SEAT_DROP = -0.43; // the chair seat is lower than standing hip height
+const SEAT_DROP = -0.35; // the chair seat is lower than standing hip height
 
 /** Hair-like cards render as alpha cut-outs (no sorting flicker); glasses stay truly transparent. */
 const CUTOUT: Record<string, number> = {
@@ -219,6 +219,7 @@ export default function CharacterGLB() {
       else if (n === 'jump') a.time = Math.min(s.jumpT, len - 0.001);
       else if (n === 'fall') a.time = s.airT % len;
       else if (n === 'land') a.time = Math.min(s.landT, len - 0.001);
+      else if (n === 'sit') a.time = s.idleT % len; // authored typing loop
       else a.time = 0;
     }
     mixer.update(0);

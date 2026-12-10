@@ -50,8 +50,8 @@
   "speed": 0.0
  },
  "sit": {
-  "loop": false,
-  "seconds": 0.0,
+  "loop": true,
+  "seconds": 1.6,
   "speed": 0.0
  },
  "drive": {

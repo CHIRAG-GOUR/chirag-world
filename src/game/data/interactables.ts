@@ -31,7 +31,7 @@ export const EXHIBIT_KINDS: PanelKind[] = ['project', 'skill', 'career', 'link']
 
 export const interactables: Interactable[] = [
   // home: the desk is an action (stand up), the yard is a walk-in zone (no key press)
-  { id: 'desk', label: 'get up from the desk', title: 'Desk', kind: 'action', position: [30, 0, 89.9], radius: 1.6, district: 'home' },
+  { id: 'desk', label: 'get up from the desk', title: 'Desk', kind: 'action', position: [30, 0, 90.6], radius: 1.6, district: 'home' },
   { id: 'yard', label: '', title: 'Front yard', kind: 'zone', position: [30, 0, 74], radius: 4.5, district: 'home' },
   { id: 'arcade', label: 'play Chirag: The Game', title: 'Chirag: The Game', kind: 'game', position: [36.0, 0, 90.0], radius: 1.8, district: 'home' },
   { id: 'monument', label: 'meet the developer', title: 'Chirag Gour', kind: 'profile', position: [0, 0, -21], radius: 6, district: 'plaza' },
