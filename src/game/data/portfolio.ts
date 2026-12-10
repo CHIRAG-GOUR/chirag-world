@@ -149,7 +149,7 @@ export const projects: Project[] = [
     repo: gh('ZeePrep-MobileApp'),
     live: 'https://zeeprep01.web.app/',
     store: 'https://play.google.com/store/apps/details?id=com.skillizee.zeeprep',
-    media: [{ kind: 'image', src: '/projects/zeeprep/icon.webp', caption: 'App launcher icon (from the repository)' }],
+    media: [demo('zeeprep', 'Live: ZeePrep on the web'), { kind: 'image', src: '/projects/zeeprep/icon.webp', caption: 'App launcher icon (from the repository)' }],
   },
   {
     id: 'skippi',
@@ -225,7 +225,7 @@ export const projects: Project[] = [
     stack: ['React', 'Three.js', 'React Three Fiber', 'Theatre.js', 'Groq SDK', 'GSAP'],
     repo: gh('physicsmotion2'),
     live: 'https://physicsmotion2.vercel.app',
-    media: [shot('physics', 1, 'Live: Chapter 1, Motion'), shot('physics', 2, 'Live: motion concepts lesson'), shot('physics', 3, 'Live: think-and-act prompt')],
+    media: [demo('physics', 'Live: Chapter 1, Motion'), shot('physics', 1, 'Live: Chapter 1, Motion'), shot('physics', 2, 'Live: motion concepts lesson'), shot('physics', 3, 'Live: think-and-act prompt')],
   },
   {
     id: 'mood-mirror',
@@ -238,7 +238,7 @@ export const projects: Project[] = [
     stack: ['React', 'face-api.js', 'Framer Motion'],
     repo: gh('Mood-Mirror-2026'),
     live: 'https://mood-mirror-2026.vercel.app',
-    media: [shot('mood-mirror', 1, 'Live: what Mood Mirror is'), shot('mood-mirror', 2, 'Live: the mirror waiting for the camera')],
+    media: [demo('mood-mirror', 'Live: how Mood Mirror works'), shot('mood-mirror', 1, 'Live: what Mood Mirror is'), shot('mood-mirror', 2, 'Live: the mirror waiting for the camera')],
   },
 
   {
@@ -252,7 +252,7 @@ export const projects: Project[] = [
     stack: ['React Native', 'Expo', 'TypeScript'],
     repo: gh('Minty-Finance'),
     live: 'https://chirag-gour.github.io/Minty-Finance/',
-    media: [
+    media: [demo('minty', 'Live: the compliance hub'),
       { kind: 'image', src: '/projects/minty/icon.webp', caption: 'App launcher icon (from the repository)' },
       shot('minty', 1, 'Live: legal and compliance hub'),
     ],
@@ -269,7 +269,7 @@ export const projects: Project[] = [
     stack: ['React', 'TypeScript', 'React Three Fiber', 'Vite'],
     repo: gh('Mangalyan-India'),
     live: 'https://mangalyan-india.vercel.app',
-    media: [shot('celestial', 1, 'Live: mission briefing')],
+    media: [demo('celestial', 'Live: mission briefing'), shot('celestial', 1, 'Live: mission briefing')],
     notes: 'Built with the Lovable AI app builder, as its README shows.',
   },
   {
@@ -295,6 +295,7 @@ export const projects: Project[] = [
     features: ['Constraint solving with workload balancing', 'Resolves clashes in under 2 s', 'Excel, Neon PostgreSQL and Firestore sync'],
     stack: ['React', 'Python', 'Neon PostgreSQL', 'Firestore'],
     live: 'https://time-table-tool-ccws.vercel.app/',
+    media: [demo('chronos', 'Live: Chronos')],
   },
   {
     id: 'lessonforge',
@@ -306,6 +307,7 @@ export const projects: Project[] = [
     features: ['11 AI teaching tools (Gemini)', 'SHA-256 visual asset caching in Firestore', 'Role-based access with Firebase Custom Claims'],
     stack: ['Next.js', 'Gemini API', 'Firebase', 'Tailwind'],
     live: 'https://lesson-forge-ai.vercel.app/',
+    media: [demo('lessonforge', 'Live: LessonForge AI')],
   },
   {
     id: 'student-dashboard',
@@ -330,6 +332,7 @@ export const projects: Project[] = [
     features: ['Two ESP32 boards over 50 Hz ESP-NOW (<15 ms latency)', 'Flex sensors, IMU and haptic feedback', 'Bilingual voice output', 'Companion Android app'],
     stack: ['ESP32', 'ESP-NOW', 'IMU', 'TTS', 'Android'],
     live: 'https://voice-bridge-ideathon.web.app/',
+    media: [demo('voice-bridge', 'Live: what the gloves do')],
     store: 'https://play.google.com/store/apps/details?id=com.skillizee.voicebridge',
   },
   {
@@ -353,6 +356,7 @@ export const projects: Project[] = [
     features: ['3D heritage architecture', 'Virtual internship simulation'],
     stack: ['React Three Fiber', 'Three.js'],
     live: 'https://architectureinternship.vercel.app/overview',
+    media: [demo('architecture', 'Live: the internship overview')],
   },
   {
     id: 'skillizee',
@@ -364,6 +368,7 @@ export const projects: Project[] = [
     features: ['Company website', 'Live competitions portal (skillizee.io/competitions)', 'Responsive UI/UX'],
     stack: ['Next.js', 'React', 'TypeScript'],
     live: 'https://skillizee.io/',
+    media: [demo('skillizee', 'Live: skillizee.io')],
   },
 ];
 export type SkillGroup = { id: string; name: string; items: string[] };
