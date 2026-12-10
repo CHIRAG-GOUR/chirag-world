@@ -1,7 +1,7 @@
 'use client';
 // Minimal HUD: to-do list (top-left), compass to the next goal (top-centre),
 // progress + minimap (top-right), prompts + speedometer (bottom), toasts.
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { MapPin, Compass, Landmark, Flag, Map as MapIcon, Pause, CheckCircle2, Circle, Navigation, Car } from 'lucide-react';
 import { useProgress, useSession, useSettings } from '../state/stores';
 import { districtById, districts, missions } from '../data/world';
@@ -23,32 +23,46 @@ function Stat({ icon, label, value, total }: { icon: React.ReactNode; label: str
   );
 }
 
-/** Live values that change every frame (read from runtime, refreshed ~10×/s). */
+/** Discrete HUD state (label, in car, near car, seated): re-renders only when one of them changes. */
 function useLive() {
-  const [v, setV] = useState({ arrow: 0, dist: 0, label: '', driving: false, carNear: false, seated: true });
+  const [v, setV] = useState({ label: '', driving: false, carNear: false, seated: true });
   useEffect(() => {
-    let raf = 0, last = 0;
-    const tick = (t: number) => {
-      if (t - last > 90) {
-        last = t;
-        const obj = currentObjective(useProgress.getState().missionsDone);
-        let arrow = 0, dist = 0, label = '';
-        if (obj) {
-          const dx = obj.position.x - runtime.position.x, dz = obj.position.z - runtime.position.z;
-          dist = Math.hypot(dx, dz);
-          // camera looks along (-sin yaw, -cos yaw); arrow angle is target bearing relative to that
-          const camAng = Math.atan2(-Math.sin(runtime.cameraYaw), -Math.cos(runtime.cameraYaw));
-          arrow = Math.atan2(dx, dz) - camAng;
-          label = obj.label;
-        }
-        setV({ arrow, dist, label, driving: runtime.driving, carNear: runtime.carNear, seated: runtime.seated });
+    const t = window.setInterval(() => {
+      const label = currentObjective(useProgress.getState().missionsDone)?.label ?? '';
+      setV(p => (p.label === label && p.driving === runtime.driving && p.carNear === runtime.carNear && p.seated === runtime.seated
+        ? p : { label, driving: runtime.driving, carNear: runtime.carNear, seated: runtime.seated }));
+    }, 120);
+    return () => window.clearInterval(t);
+  }, []);
+  return v;
+}
+
+/** Arrow + distance to the next goal, updated per frame through refs (no React renders). */
+function GoalCompass({ label, className, size }: { label: string; className: string; size: number }) {
+  const arrow = useRef<HTMLSpanElement>(null), dist = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    let raf = 0, lastText = '';
+    const tick = () => {
+      const obj = currentObjective(useProgress.getState().missionsDone);
+      if (obj) {
+        const dx = obj.position.x - runtime.position.x, dz = obj.position.z - runtime.position.z;
+        // camera looks along (-sin yaw, -cos yaw); the arrow is the goal's bearing relative to that
+        const camAng = Math.atan2(-Math.sin(runtime.cameraYaw), -Math.cos(runtime.cameraYaw));
+        if (arrow.current) arrow.current.style.transform = `rotate(${(-(Math.atan2(dx, dz) - camAng) * 180) / Math.PI}deg)`;
+        const text = `· ${Math.round(Math.hypot(dx, dz))} m`;
+        if (dist.current && text !== lastText) { dist.current.textContent = text; lastText = text; }
       }
       raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
   }, []);
-  return v;
+  return (
+    <div className={className}>
+      <span ref={arrow} className="inline-flex shrink-0 text-accent"><Navigation size={size} /></span>
+      <div className="truncate"><b>{label}</b> <span ref={dist} className="tabular-nums text-ink-2" /></div>
+    </div>
+  );
 }
 
 export default function Hud() {
@@ -94,19 +108,13 @@ export default function Hud() {
           <div className="mt-2 text-[11px] text-ink-2">{done.length} of {missions.length} done</div>
         </div>
         {live.label && !live.seated ? (
-          <div className="panel mt-2 flex items-center gap-2 px-3 py-1.5 sm:hidden">
-            <Navigation size={16} className="shrink-0 text-accent" style={{ transform: `rotate(${(-live.arrow * 180) / Math.PI}deg)` }} />
-            <div className="truncate text-xs"><b>{live.label}</b> <span className="tabular-nums text-ink-2">· {Math.round(live.dist)} m</span></div>
-          </div>
+          <GoalCompass label={live.label} size={16} className="panel mt-2 flex items-center gap-2 px-3 py-1.5 text-xs sm:hidden" />
         ) : null}
       </div>
 
       {/* top-centre: compass to the next goal */}
       {live.label && !live.seated ? (
-        <div className="panel absolute left-1/2 top-4 hidden -translate-x-1/2 items-center gap-3 px-4 py-2 sm:flex">
-          <Navigation size={20} className="text-accent" style={{ transform: `rotate(${(-live.arrow * 180) / Math.PI}deg)` }} />
-          <div className="text-sm"><b>{live.label}</b> <span className="tabular-nums text-ink-2">· {Math.round(live.dist)} m</span></div>
-        </div>
+        <GoalCompass label={live.label} size={20} className="panel absolute left-1/2 top-4 hidden -translate-x-1/2 items-center gap-3 px-4 py-2 text-sm sm:flex" />
       ) : null}
 
       {/* top-right: real progress + minimap */}

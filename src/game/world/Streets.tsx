@@ -131,12 +131,12 @@ function geos() {
   const arm = new THREE.BoxGeometry(4.2, 0.1, 0.1).translate(2.0, 4.5, 0);
   const head = new THREE.BoxGeometry(0.34, 1.0, 0.26).translate(3.9, 4.05, 0);
   const visor = new THREE.BoxGeometry(0.46, 1.12, 0.04).translate(3.9, 4.05, -0.15);
-  const lamp = (dy: number) => new THREE.SphereGeometry(0.095, 12, 8).translate(3.9, 4.05 + dy, 0.13);
+  const lamp = (dy: number) => new THREE.SphereGeometry(0.095, 8, 5).translate(3.9, 4.05 + dy, 0.13);
   // parked car: rounded body + cabin + wheels, ~4.4 m long
-  const body = new RoundedBoxGeometry(1.8, 0.62, 4.3, 3, 0.16).translate(0, 0.62, 0);
-  const cabin = merge([new RoundedBoxGeometry(1.56, 0.5, 2.1, 3, 0.14).translate(0, 1.13, -0.25)]);
+  const body = new RoundedBoxGeometry(1.8, 0.62, 4.3, 1, 0.16).translate(0, 0.62, 0);
+  const cabin = merge([new RoundedBoxGeometry(1.56, 0.5, 2.1, 1, 0.14).translate(0, 1.13, -0.25)]);
   const wheels = merge([-0.82, 0.82].flatMap(x => [-1.35, 1.35].map(z =>
-    new THREE.CylinderGeometry(0.33, 0.33, 0.24, 16).rotateZ(Math.PI / 2).translate(x, 0.33, z))));
+    new THREE.CylinderGeometry(0.33, 0.33, 0.24, 10).rotateZ(Math.PI / 2).translate(x, 0.33, z))));
   const lights = merge([-0.6, 0.6].flatMap(x => [
     new THREE.BoxGeometry(0.38, 0.1, 0.05).translate(x, 0.74, 2.16),
   ]));
@@ -179,7 +179,7 @@ export default function Streets() {
       housing: new THREE.MeshStandardMaterial({ color: '#2b2e31', roughness: 0.55, metalness: 0.5 }),
       ns: { r: lamp('#ff2a1a'), a: lamp('#ffae1a'), g: lamp('#38ff6a') },
       ew: { r: lamp('#ff2a1a'), a: lamp('#ffae1a'), g: lamp('#38ff6a') },
-      carPaint: new THREE.MeshPhysicalMaterial({ color: '#ffffff', roughness: 0.32, metalness: 0.45, clearcoat: 0.8, clearcoatRoughness: 0.12 }),
+      carPaint: new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.3, metalness: 0.45 }), // 500+ instances: no clearcoat shader
       carGlass: new THREE.MeshStandardMaterial({ color: '#151b21', roughness: 0.08, metalness: 0.4 }),
       tyre: new THREE.MeshStandardMaterial({ color: '#151515', roughness: 0.9 }),
       headlight: new THREE.MeshStandardMaterial({ color: '#f4f1e8', roughness: 0.2, emissive: '#fff6e0', emissiveIntensity: 0.15 }),
@@ -226,7 +226,7 @@ export default function Streets() {
       {/* parked cars (per-instance paint colour) */}
       <Instanced geometry={G.body} material={mats.carPaint} items={P.parked} />
       <Instanced geometry={G.cabin} material={mats.carGlass} items={P.parked} />
-      <Instanced geometry={G.wheels} material={mats.tyre} items={P.parked} />
+      <Instanced geometry={G.wheels} material={mats.tyre} items={P.parked} castShadow={false} />
       <Instanced geometry={G.lights} material={mats.headlight} items={P.parked} castShadow={false} />
       <Instanced geometry={G.tail} material={mats.taillight} items={P.parked} castShadow={false} />
 

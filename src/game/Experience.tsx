@@ -1,8 +1,8 @@
 'use client';
 // The 3D scene: renderer, physics world, city, player, camera and frame systems.
-import { Suspense, useEffect } from 'react';
+import { Suspense, useEffect, useRef } from 'react';
 import * as THREE from 'three';
-import { Canvas, useThree } from '@react-three/fiber';
+import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { KeyboardControls } from '@react-three/drei';
 import { Physics } from '@react-three/rapier';
 import City from './world/City';
@@ -41,6 +41,32 @@ function RendererSettings() {
   return null;
 }
 
+/** Dynamic resolution: lowers the render scale when the frame rate sags, restores it when there is headroom. */
+function AdaptiveResolution({ quality }: { quality: number }) {
+  const setDpr = useThree(s => s.setDpr);
+  const st = useRef({ t: 0, n: 0, dpr: 1, max: 1, up: 0, warm: 2, cap: 9, capT: 0 });
+  useEffect(() => {
+    const max = Math.min(quality, window.devicePixelRatio || 1); // never supersample past the screen
+    Object.assign(st.current, { dpr: max, max, t: 0, n: 0, up: 0, warm: 2, cap: 9, capT: 0 });
+    setDpr(max);
+  }, [quality, setDpr]);
+  useFrame((_, dt) => {
+    const s = st.current;
+    s.t += dt; s.n++;
+    if (s.t < 1.5) return;
+    const fps = s.n / s.t;
+    s.t = 0; s.n = 0;
+    if (s.warm > 0) { s.warm--; return; } // shader compiles / loading
+    const min = Math.min(0.6, s.max);
+    let next = s.dpr;
+    if ((s.capT -= 1.5) <= 0) s.cap = 9; // retry a scale that failed only after ~30 s
+    if (fps < 50) { next = Math.max(min, s.dpr - 0.15); s.up = 0; s.cap = s.dpr - 0.01; s.capT = 30; }
+    else if (fps > 57 && s.dpr < Math.min(s.max, s.cap) && ++s.up >= 2) { next = Math.min(s.max, s.cap, s.dpr + 0.05); s.up = 0; }
+    if (next !== s.dpr) { s.dpr = next; setDpr(next); }
+  });
+  return null;
+}
+
 function Ready() {
   useEffect(() => {
     if (useSession.getState().phase === 'loading') useSession.getState().setPhase('intro');
@@ -60,6 +86,7 @@ export default function Experience() {
         style={{ position: 'fixed', inset: 0 }}
       >
         <RendererSettings />
+        <AdaptiveResolution quality={q.dpr} />
         <Lighting />
         <Suspense fallback={null}>
           {/* one physics step per rendered frame: kinematic car/player and the camera always agree (no judder) */}

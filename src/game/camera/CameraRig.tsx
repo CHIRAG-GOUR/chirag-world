@@ -18,6 +18,7 @@ export default function CameraRig() {
   const smoothTarget = useRef(new THREE.Vector3(0, 2, 33));
   const dragging = useRef(false);
   const zoomTarget = useRef(runtime.cameraDistance);
+  const chaseRef = useRef({ dir: new THREE.Vector3(), target: new THREE.Vector3(), dist: 8, fov: 55, ray: null as null | InstanceType<typeof rapier.Ray> });
 
   // ---- input: pointer lock + mouse look, drag fallback, wheel zoom
   useEffect(() => {
@@ -67,7 +68,7 @@ export default function CameraRig() {
     if (s.panel && !prev.panel && document.pointerLockElement) document.exitPointerLock();
   }), []);
 
-  useFrame((_, rawDt) => {
+  useFrame((frame, rawDt) => {
     const dt = Math.min(rawDt, 1 / 20);
     const session = useSession.getState();
     if (session.phase === 'intro' || session.phase === 'loading') return; // intro owns the camera
@@ -81,28 +82,35 @@ export default function CameraRig() {
       touch.look.dx = touch.look.dy = 0;
     }
 
-    // driving: chase camera that swings in behind the car
+    // driving: game chase camera. Position is rigidly tied to the car's drawn pose (no positional lag, so the
+    // car never shakes on screen); only the orbit angle, distance and FOV ease, frame-rate independently.
+    const cam = frame.camera as THREE.PerspectiveCamera;
+    const chase = chaseRef.current;
     if (runtime.driving) {
-      const cp = runtime.car.position;
-      const behind = runtime.car.yaw + Math.PI;
-      if (Math.abs(runtime.car.speed) > 1.5) {
-        let d = behind - runtime.cameraYaw;
-        d = Math.atan2(Math.sin(d), Math.cos(d));
-        runtime.cameraYaw += d * Math.min(1, 3 * dt);
+      const cp = runtime.car.position, v = Math.abs(runtime.car.speed);
+      if (v > 1.5) {
+        const d = Math.atan2(Math.sin(runtime.car.yaw + Math.PI - runtime.cameraYaw), Math.cos(runtime.car.yaw + Math.PI - runtime.cameraYaw));
+        runtime.cameraYaw += d * (1 - Math.exp(-(2.5 + v * 0.06) * dt));
       }
-      const target = new THREE.Vector3(cp.x, cp.y + 1.3, cp.z);
-      const pitch = Math.max(0.12, Math.min(0.6, runtime.cameraPitch * 0.7));
-      const dirC = new THREE.Vector3(Math.sin(runtime.cameraYaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(runtime.cameraYaw) * Math.cos(pitch));
-      let dist = 8.5 + Math.min(4, Math.abs(runtime.car.speed) * 0.08);
-      const rayC = new rapier.Ray(target, dirC);
-      const hitC = world.castRay(rayC, dist, true, rapier.QueryFilterFlags.EXCLUDE_KINEMATIC | rapier.QueryFilterFlags.EXCLUDE_SENSORS);
-      if (hitC) dist = Math.max(2, hitC.timeOfImpact - 0.4);
-      smoothPos.current.lerp(target.clone().addScaledVector(dirC, dist), 1 - Math.exp(-10 * dt));
-      smoothTarget.current.lerp(target, 1 - Math.exp(-14 * dt));
-      camera.position.copy(smoothPos.current);
-      camera.lookAt(smoothTarget.current);
+      const pitch = THREE.MathUtils.clamp(runtime.cameraPitch * 0.6, 0.1, 0.45);
+      chase.dir.set(Math.sin(runtime.cameraYaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(runtime.cameraYaw) * Math.cos(pitch));
+      chase.target.set(cp.x, cp.y + 1.25, cp.z);
+      let want = 6.6 + Math.min(2.4, v * 0.045);
+      if (!chase.ray) chase.ray = new rapier.Ray({ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 0 });
+      chase.ray.origin = chase.target; chase.ray.dir = chase.dir;
+      const hitC = world.castRay(chase.ray, want, true, rapier.QueryFilterFlags.EXCLUDE_KINEMATIC | rapier.QueryFilterFlags.EXCLUDE_SENSORS);
+      if (hitC) want = Math.max(2.2, hitC.timeOfImpact - 0.4);
+      chase.dist += (want - chase.dist) * (1 - Math.exp(-(want < chase.dist ? 25 : 3) * dt)); // pull in fast, ease out
+      camera.position.copy(chase.target).addScaledVector(chase.dir, chase.dist);
+      camera.lookAt(chase.target);
+      chase.fov += (55 + Math.min(14, v * 0.22) - chase.fov) * (1 - Math.exp(-3 * dt)); // sense of speed
+      if (Math.abs(cam.fov - chase.fov) > 0.02) { cam.fov = chase.fov; cam.updateProjectionMatrix(); }
+      smoothPos.current.copy(camera.position);
+      smoothTarget.current.copy(chase.target);
       return;
     }
+    if (cam.fov !== 55) { chase.fov = 55; cam.fov = 55; cam.updateProjectionMatrix(); }
+    chase.dist = 8;
 
     const head = new THREE.Vector3(runtime.position.x, runtime.position.y + HEAD, runtime.position.z);
 
