@@ -19,14 +19,7 @@ export function openInteractable(id: string) {
   useProgress.getState().markInteracted(id);
 }
 
-const CAMERA_CYCLE: CameraMode[] = ['third', 'first', 'cinematic'];
-
-/** C: on foot cycle third / first / cinematic; in the car swap chase and cockpit. */
-export function cycleCamera() {
-  const cur = useSettings.getState().cameraMode;
-  const next = runtime.driving ? (cur === 'first' ? 'third' : 'first') : CAMERA_CYCLE[(CAMERA_CYCLE.indexOf(cur) + 1) % CAMERA_CYCLE.length];
-  useSettings.getState().set({ cameraMode: next });
-}
+const CAMERA_CYCLE: CameraMode[] = ['third', 'cinematic'];
 
 /** F: get into the nearby car, or step out on the driver's side. */
 export function toggleCar() {
@@ -66,9 +59,11 @@ export function useHotkeys() {
         case 'KeyM':
           useSettings.getState().set({ minimap: !useSettings.getState().minimap });
           break;
-        case 'KeyC':
-          cycleCamera();
+        case 'KeyC': {
+          const cur = useSettings.getState().cameraMode;
+          useSettings.getState().set({ cameraMode: CAMERA_CYCLE[(CAMERA_CYCLE.indexOf(cur) + 1) % CAMERA_CYCLE.length] });
           break;
+        }
         case 'Escape':
           if (s.panel) s.closePanel();
           else s.openPanel({ type: 'pause' });

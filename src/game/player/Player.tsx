@@ -9,7 +9,7 @@ import type { Collider, KinematicCharacterController } from '@dimforge/rapier3d-
 import CharacterModel from './CharacterGLB';
 import { runtime, SPAWN, HOME, GAIT } from './runtime';
 import { touch } from './touch';
-import { useSession, useSettings } from '../state/stores';
+import { useSession } from '../state/stores';
 
 export const CAPSULE = { halfHeight: 0.55, radius: 0.42 };
 const FEET = CAPSULE.halfHeight + CAPSULE.radius;
@@ -66,7 +66,7 @@ export default function Player() {
     const session = useSession.getState();
     const canMove = session.phase === 'playing' && !session.panel && runtime.inputEnabled;
 
-    if (visual.current) visual.current.visible = !runtime.driving && useSettings.getState().cameraMode !== 'first';
+    if (visual.current) visual.current.visible = !runtime.driving;
 
     // in the car: the body parks above the car (no collisions) and follows it
     if (runtime.driving) {

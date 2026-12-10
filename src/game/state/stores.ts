@@ -52,7 +52,7 @@ export const useSession = create<SessionState>((set) => ({
 }));
 
 // ------------------------------------------------------------------ settings
-export type CameraMode = 'third' | 'first' | 'cinematic';
+export type CameraMode = 'third' | 'cinematic';
 type SettingsState = {
   quality: QualityId;
   sensitivity: number; // 0.2 .. 2

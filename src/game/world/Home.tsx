@@ -17,12 +17,10 @@ const DOOR = { x0: 29, x1: 31.2, h: 2.5 };
 const N = Z0 + 0.17, S = Z1 - 0.17, W = X0 + 0.17, E = X1 - 0.17;
 const POSTERS: [string, [number, number, number], number, number][] = [
   ['rdr2-logo', [26, 1.8, N], 0, 2.4], ['eminem-show', [34, 1.8, N], 0, 2.4],
-  ['itachi-flames', [E, 1.8, 82.9], -Math.PI / 2, 2.4],
+  ['github-profile', [E, 1.85, 82.7], -Math.PI / 2, 3.0], // real capture of github.com/CHIRAG-GOUR
   ['naruto-sasuke', [25.6, 1.85, S], Math.PI, 1.8], ['rdr2-sunset', [34.4, 1.85, S], Math.PI, 1.8],
-  ...(['eminem-mtbmb', 'rdr2-arthur', 'team-7', 'eminem-stage'] as const).map((f, i): [string, [number, number, number], number, number] => [f, [W, 2.3, 87 + i * 1.35], Math.PI / 2, 1.2]),
-  ...(['rdr2-poster', 'madara', 'eminem-live', 'minato'] as const).map((f, i): [string, [number, number, number], number, number] => [f, [W, 1.45, 87 + i * 1.35], Math.PI / 2, 1.2]),
+  ['eminem-mtbmb', [W, 1.9, 87.3], Math.PI / 2, 1.5], ['rdr2-arthur', [W, 1.9, 89.05], Math.PI / 2, 1.5], ['team-7', [W, 1.9, 90.8], Math.PI / 2, 1.5],
   ['fight-club', [E, 2.72, 86.95], -Math.PI / 2, 1.2], ['john-wick', [E, 2.72, 88.25], -Math.PI / 2, 1.2],
-  ['vice-city', [E, 2.72, 90.45], -Math.PI / 2, 1.2], ['rocky-balboa', [E, 1.85, 90.45], -Math.PI / 2, 1.2],
 ];
 
 function Posters() {
@@ -42,6 +40,19 @@ function Posters() {
         </group>
       ))}
     </>
+  );
+}
+
+/** Wall TV running Chirag: The Game (his GitHub arcade); the 'arcade' interactable opens it playable. */
+export const ARCADE = { x: X1 - 0.2, y: 2.0, z: 90.0 };
+function ArcadeTv() {
+  const map = useTexture('/posters/chirag-the-game.jpg', (t) => { t.colorSpace = THREE.SRGBColorSpace; });
+  return (
+    <group position={[ARCADE.x, ARCADE.y, ARCADE.z]} rotation-y={-Math.PI / 2}>
+      <RoundedBox args={[1.86, 1.08, 0.07]} radius={0.02} position={[0, 0, -0.02]}><meshStandardMaterial color="#111214" roughness={0.3} metalness={0.4} /></RoundedBox>
+      <mesh position={[0, 0, 0.018]}><planeGeometry args={[1.76, 0.99]} /><meshBasicMaterial map={map} toneMapped={false} /></mesh>
+      <Text font={FONT_UI} fontSize={0.07} color="#e8d98a" position={[0, -0.62, 0.02]} anchorX="center" letterSpacing={0.16}>PRESS E TO PLAY</Text>
+    </group>
   );
 }
 
@@ -183,7 +194,7 @@ export default function Home() {
       <DeskSetup screen={tex.screen} />
 
       {/* posters: own Suspense so the city never waits on them */}
-      <Suspense fallback={null}><Posters /></Suspense>
+      <Suspense fallback={null}><Posters /><ArcadeTv /></Suspense>
 
       {/* shelves with action figures on the east wall */}
       {[1.2, 1.75].map((y, row) => (

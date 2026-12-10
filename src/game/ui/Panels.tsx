@@ -9,19 +9,36 @@ import { career, profile } from '../data/portfolio';
 import { MapSvg, MapLegend } from './CityMap';
 import { runtime, SPAWN } from '../player/runtime';
 
-function Shell({ title, icon, children, wide = false }: { title: string; icon: React.ReactNode; children: React.ReactNode; wide?: boolean }) {
+function Shell({ title, icon, children, wide = false }: { title: string; icon: React.ReactNode; children: React.ReactNode; wide?: boolean | 'xl' }) {
   const close = useSession(s => s.closePanel);
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => { ref.current?.focus(); }, []);
   return (
     <div className="fixed inset-0 z-30 grid place-items-center bg-ink/20 p-4" onMouseDown={(e) => { if (e.target === e.currentTarget) close(); }}>
       <div ref={ref} tabIndex={-1} role="dialog" aria-modal="true" aria-label={title}
-        className={`panel flex max-h-[86vh] w-full flex-col overflow-hidden ${wide ? 'max-w-4xl' : 'max-w-xl'}`}>
+        className={`panel flex max-h-[92vh] w-full flex-col overflow-hidden ${wide === 'xl' ? 'max-w-6xl' : wide ? 'max-w-4xl' : 'max-w-xl'}`}>
         <header className="flex items-center justify-between border-b border-line px-5 py-3">
           <h2 className="flex items-center gap-2 text-sm font-semibold uppercase tracking-[0.14em] text-ink-2">{icon}{title}</h2>
           <button className="rounded-md p-1 text-ink-2 hover:bg-paper-2" onClick={close} aria-label="Close (Esc)"><X size={18} /></button>
         </header>
         <div className="overflow-y-auto px-5 py-4">{children}</div>
+      </div>
+    </div>
+  );
+}
+
+const GAME_URL = 'https://chirag-gour.github.io/CHIRAG-GOUR/'; // Chirag's GitHub arcade (GitHub Pages allows embedding)
+
+function GameContent() {
+  return (
+    <div className="space-y-3">
+      <div className="aspect-video w-full overflow-hidden rounded-xl border border-line bg-black">
+        <iframe src={GAME_URL} title="Chirag: The Game" className="h-full w-full" allow="autoplay; fullscreen; gamepad" allowFullScreen
+          onLoad={e => e.currentTarget.focus()} />
+      </div>
+      <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-ink-2">
+        <span>Click the screen, then arrows / WASD. Snake Ride, Space Defender and Snakes &amp; Ladders.</span>
+        <a className="inline-flex items-center gap-1 text-accent hover:underline" href={GAME_URL} target="_blank" rel="noopener noreferrer">Open full screen <ArrowUpRight size={13} /></a>
       </div>
     </div>
   );
@@ -172,9 +189,9 @@ function SettingsContent() {
       <label className="flex items-center justify-between">Show minimap<input type="checkbox" checked={s.minimap} onChange={e => s.set({ minimap: e.target.checked })} className="h-4 w-4 accent-[#c2410c]" /></label>
       <fieldset>
         <legend className="mb-2 font-semibold">Camera</legend>
-        <div className="grid grid-cols-3 gap-2">
-          {(['third', 'first', 'cinematic'] as CameraMode[]).map(m => (
-            <button key={m} onClick={() => s.set({ cameraMode: m })} className={`btn justify-center capitalize ${s.cameraMode === m ? 'btn-primary' : ''}`}>{m === 'third' ? 'Third person' : m === 'first' ? 'First person' : 'Cinematic'}</button>
+        <div className="grid grid-cols-2 gap-2">
+          {(['third', 'cinematic'] as CameraMode[]).map(m => (
+            <button key={m} onClick={() => s.set({ cameraMode: m })} className={`btn justify-center capitalize ${s.cameraMode === m ? 'btn-primary' : ''}`}>{m === 'third' ? 'Third person' : 'Cinematic'}</button>
           ))}
         </div>
       </fieldset>
@@ -209,7 +226,7 @@ export default function Panels() {
   }
   const it = interactableById[panel.id];
   if (!it) return null;
-  const body = it.kind === 'profile' ? <ProfileContent /> : it.kind === 'missions' ? <MissionsContent /> : it.kind === 'about' ? <AboutContent /> : it.kind === 'map' ? <MapContent /> : <DistrictContent id={it.ref as DistrictId} />;
-  const icon = it.kind === 'profile' ? <Briefcase size={16} /> : it.kind === 'missions' ? <Flag size={16} /> : it.kind === 'map' ? <MapPinned size={16} /> : <Info size={16} />;
-  return <Shell title={it.title} icon={icon} wide={it.kind === 'map'}>{body}</Shell>;
+  const body = it.kind === 'game' ? <GameContent /> : it.kind === 'profile' ? <ProfileContent /> : it.kind === 'missions' ? <MissionsContent /> : it.kind === 'about' ? <AboutContent /> : it.kind === 'map' ? <MapContent /> : <DistrictContent id={it.ref as DistrictId} />;
+  const icon = it.kind === 'game' ? <Play size={16} /> : it.kind === 'profile' ? <Briefcase size={16} /> : it.kind === 'missions' ? <Flag size={16} /> : it.kind === 'map' ? <MapPinned size={16} /> : <Info size={16} />;
+  return <Shell title={it.title} icon={icon} wide={it.kind === 'game' ? 'xl' : it.kind === 'map'}>{body}</Shell>;
 }
