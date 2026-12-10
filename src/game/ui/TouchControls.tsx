@@ -6,7 +6,7 @@ import { ArrowUp, ChevronLeft, ChevronRight, Hand } from 'lucide-react';
 import { touch } from '../player/touch';
 import { runtime } from '../player/runtime';
 import { useSession } from '../state/stores';
-import { openInteractable } from './useHotkeys';
+import { cycleCamera, openInteractable } from './useHotkeys';
 
 /** Hold-to-press button: on while a pointer is down on it; works with multi-touch. */
 function Hold({ onChange, className, label, children }: { onChange: (down: boolean) => void; className: string; label: string; children: React.ReactNode }) {
@@ -34,6 +34,7 @@ function DriveControls() {
       </div>
       <div className="absolute bottom-6 right-4 flex items-end gap-3" style={{ pointerEvents: 'auto' }}>
         <div className="flex flex-col gap-3">
+          <button aria-label="Switch view" onClick={cycleCamera} className="h-11 w-20 rounded-2xl border border-white/15 bg-black/45 text-xs font-bold tracking-wider text-white shadow-lg">VIEW</button>
           <Hold label="Handbrake" className="h-14 w-20 bg-black/45 text-xs font-bold tracking-wider" onChange={v => { touch.drive.handbrake = v; }}>DRIFT</Hold>
           <Hold label="Brake and reverse" className="h-20 w-20 bg-red-900/60 text-sm font-bold" onChange={v => { touch.drive.brake = v ? 1 : 0; }}>BRAKE</Hold>
         </div>

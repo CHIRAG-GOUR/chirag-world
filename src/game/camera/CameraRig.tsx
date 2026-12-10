@@ -1,5 +1,5 @@
 'use client';
-// Third-person / first-person / cinematic camera with obstruction handling.
+// Third-person / first-person / cinematic camera with obstruction handling; in the car, chase or cockpit.
 import { useEffect, useRef } from 'react';
 import * as THREE from 'three';
 import { useFrame, useThree } from '@react-three/fiber';
@@ -10,6 +10,7 @@ import { useSession, useSettings } from '../state/stores';
 
 const PITCH_MIN = -0.35, PITCH_MAX = 1.25;
 const HEAD = 1.62;
+const EYE = { x: 0.33, y: 1.05, z: -0.3 }; // driver's eye in the car frame (+x left, +z forward), over the left seat
 
 export default function CameraRig() {
   const { camera, gl } = useThree();
@@ -106,6 +107,17 @@ export default function CameraRig() {
       if (performance.now() - chase.lookT > 900) chase.look *= Math.exp(-2.5 * sdt); // spring back behind the car
       chase.lookSmooth += (chase.look - chase.lookSmooth) * (1 - Math.exp(-10 * sdt));
       runtime.cameraYaw = chase.yaw + chase.lookSmooth;
+      if (mode === 'first') { // cockpit: eye fixed in the car; mouse look turns the head and springs back
+        const cy = runtime.car.yaw, s = Math.sin(cy), c = Math.cos(cy), h = cy + chase.lookSmooth;
+        camera.position.set(cp.x + c * EYE.x + s * EYE.z, cp.y + EYE.y, cp.z - s * EYE.x + c * EYE.z);
+        chase.target.set(camera.position.x + Math.sin(h), camera.position.y - 0.08, camera.position.z + Math.cos(h));
+        camera.lookAt(chase.target);
+        chase.fov += (68 + Math.min(12, v * 0.18) - chase.fov) * (1 - Math.exp(-3 * sdt));
+        if (Math.abs(cam.fov - chase.fov) > 0.02) { cam.fov = chase.fov; cam.updateProjectionMatrix(); }
+        smoothPos.current.copy(camera.position);
+        smoothTarget.current.copy(chase.target);
+        return;
+      }
       const pitch = 0.2;
       chase.dir.set(Math.sin(runtime.cameraYaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(runtime.cameraYaw) * Math.cos(pitch));
       chase.target.set(cp.x, cp.y + 1.25, cp.z);

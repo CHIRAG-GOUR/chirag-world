@@ -144,7 +144,7 @@ export default function Hud() {
           </button>
         ) : null}
         {live.driving ? (
-          <div className="panel px-3 py-1.5 text-xs text-ink-2 pointer-coarse:hidden">W throttle · S brake / reverse · A/D steer · Space handbrake · F get out</div>
+          <div className="panel px-3 py-1.5 text-xs text-ink-2 pointer-coarse:hidden">W throttle · S brake / reverse · A/D steer · Space handbrake · C view · F get out</div>
         ) : null}
       </div>
       {live.driving && !panel ? (

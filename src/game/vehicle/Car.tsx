@@ -59,6 +59,7 @@ export default function Car() {
         if (mat.name === 'M_Brake') brake = mat;
         if (mat.name === 'M_Head') head = mat;
         if (mat.name === 'M_Paint' || mat.name === 'M_Glass' || mat.name === 'M_Rim') mat.envMapIntensity = 1.4;
+        if (mat.name === 'M_Glass') { mat.side = THREE.FrontSide; mat.needsUpdate = true; } // see out of it from the cockpit
       }
     });
     const wheels = ['Wheel_FL', 'Wheel_FR', 'Wheel_RL', 'Wheel_RR'].map(n => scene.getObjectByName(n)!);
