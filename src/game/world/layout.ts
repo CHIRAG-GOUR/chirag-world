@@ -77,7 +77,8 @@ function generate() {
         const x = horizontal ? t : off, z = horizontal ? off : t;
         if (inPlaza(x, z)) continue;
         const seed = Math.abs(Math.round(x * 13 + z * 7));
-        if (seed % 2 === 0) trees.push({ x, z, r: (seed % 360) * (Math.PI / 180), s: 0.85 + (seed % 5) * 0.08, v: seed % 3 });
+        const museumRow = horizontal && fixed === 0 && x > 66 && x < 174; // keep the boulevard exhibits in clear view
+        if (seed % 2 === 0 && !museumRow) trees.push({ x, z, r: (seed % 360) * (Math.PI / 180), s: 0.85 + (seed % 5) * 0.08, v: seed % 3 });
         else if (seed % 4 === 1) lamps.push({ x: horizontal ? t : fixed + side * (STREET_W / 2 + 0.6), z: horizontal ? fixed + side * (STREET_W / 2 + 0.6) : t, r: side > 0 ? Math.PI : 0, s: 1, v: horizontal ? 1 : 0 });
       }
     }

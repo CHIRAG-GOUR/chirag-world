@@ -52,7 +52,7 @@ export function Lighting() {
     if (!l) return;
     const { basis, inv, v } = snap.current;
     const texel = 140 / (q.shadows || 1024);           // frustum is 140 m wide
-    v.copy(runtime.position).applyMatrix4(inv);          // into light space
+    v.copy(runtime.viewer ?? runtime.position).applyMatrix4(inv);          // into light space
     v.x = Math.round(v.x / texel) * texel;
     v.y = Math.round(v.y / texel) * texel;
     v.applyMatrix4(basis);                               // back to world, now texel-aligned

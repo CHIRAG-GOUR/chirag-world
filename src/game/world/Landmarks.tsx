@@ -34,7 +34,7 @@ function Near({ x, z, r = 190, children }: { x: number; z: number; r?: number; c
   useFrame((_, dt) => {
     if (on || (t.current += dt) < 0.5) return;
     t.current = 0;
-    const p = runtime.driving ? runtime.car.position : runtime.position;
+    const p = runtime.viewer ?? (runtime.driving ? runtime.car.position : runtime.position);
     if (Math.hypot(p.x - x, p.z - z) < r) setOn(true);
   });
   return on ? <>{children}</> : null;
@@ -51,7 +51,7 @@ function Picture({ src, w, h }: { src: string; w: number; h: number }) {
 
 /** A muted looping screen recording; plays only while mounted (the exhibit mounts it when you are close). */
 function VideoPicture({ src, w, h }: { src: string; w: number; h: number }) {
-  const tex = useVideoTexture(src, { muted: true, loop: true, start: true, playsInline: true, crossOrigin: 'anonymous' });
+  const tex = useVideoTexture(src, { muted: true, loop: true, start: false, playsInline: true, crossOrigin: 'anonymous' });
   useEffect(() => {
     const v = tex.image as HTMLVideoElement;
     v.play().catch(() => {});
@@ -67,7 +67,7 @@ function useClose(x: number, z: number, r: number) {
   useFrame((_, dt) => {
     if ((t.current += dt) < 0.5) return;
     t.current = 0;
-    const p = runtime.driving ? runtime.car.position : runtime.position;
+    const p = runtime.viewer ?? (runtime.driving ? runtime.car.position : runtime.position);
     const c = Math.hypot(p.x - x, p.z - z) < r;
     if (c !== close) setClose(c);
   });

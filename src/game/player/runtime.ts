@@ -32,6 +32,8 @@ export const runtime = {
   cameraDistance: 3.4,
   teleport: null as THREE.Vector3 | null, // set by fast travel; Player consumes it
   inputEnabled: true,
+  intro: { target: 0, p: 0 }, // scroll-driven intro: target from the scroller, p = smoothed (introPath units)
+  viewer: null as THREE.Vector3 | null, // during the intro: what the camera looks at (drives district mounting, videos, shadows)
   // car
   driving: false,
   carNear: false,

@@ -8,6 +8,7 @@ import { districts } from '../data/world';
 import { runtime } from '../player/runtime';
 import { useProgress, useSession, useSettings } from '../state/stores';
 import { notify } from './notify';
+import { poseAt } from './introPath';
 
 export function InteractionSystem() {
   const saveT = useRef(0);
@@ -45,23 +46,25 @@ export function InteractionSystem() {
   return null;
 }
 
-/** Title-screen orbit + fly-in to the player. Hands the camera to CameraRig when finished. */
+/** Scroll-driven intro camera (see introPath.ts), then the fly-in to the player. Hands the camera to CameraRig when finished. */
 export function IntroCamera() {
-  const { camera } = useThree();
+  const { camera, size } = useThree();
   const flight = useRef<{ t: number; from: THREE.Vector3; fromLook: THREE.Vector3 } | null>(null);
   const look = useRef(new THREE.Vector3());
+  const viewer = useRef(new THREE.Vector3());
 
-  useFrame((state, dt) => {
+  useFrame((_, dt) => {
     const s = useSession.getState();
     if (s.phase === 'intro') {
-      // inside the room: a slow dolly past the posters toward Chirag at his desk
-      const t = state.clock.elapsedTime;
-      camera.position.set(27.9 + Math.sin(t * 0.18) * 0.35, 1.75 + Math.sin(t * 0.22) * 0.05, 87.3);
-      look.current.set(30.25, 1.12, 90.7);
+      const I = runtime.intro;
+      I.p = useSettings.getState().reducedMotion ? I.target : THREE.MathUtils.damp(I.p, I.target, 3.5, Math.min(dt, 0.1));
+      poseAt(I.p, size.width / size.height, camera.position, look.current);
       camera.lookAt(look.current);
+      runtime.viewer = viewer.current.copy(look.current).setY(0);
       flight.current = null;
       return;
     }
+    runtime.viewer = null;
     if (s.phase !== 'playing' || runtime.inputEnabled) return;
     // fly-in requested (inputEnabled=false while flying)
     if (!flight.current) flight.current = { t: 0, from: camera.position.clone(), fromLook: look.current.clone() };

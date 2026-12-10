@@ -1,43 +1,10 @@
 'use client';
-// Title screen + Recruiter tour.
+// Recruiter tour (the intro story lives in Intro.tsx).
 import { useState } from 'react';
-import { Compass, Briefcase, FolderGit2, ArrowUpRight, X, ChevronLeft, ChevronRight, Settings2 } from 'lucide-react';
+import { FolderGit2, ArrowUpRight, X, ChevronLeft, ChevronRight, Settings2 } from 'lucide-react';
 import { useSession, useSettings } from '../state/stores';
 import { profile, projects, skills, career } from '../data/portfolio';
 import { runtime } from '../player/runtime';
-
-export function TitleScreen() {
-  const phase = useSession(s => s.phase);
-  const reduced = useSettings(s => s.reducedMotion);
-  if (phase !== 'intro') return null;
-  const begin = (mode: 'explorer' | 'recruiter') => {
-    const s = useSession.getState();
-    s.setMode(mode);
-    s.setPhase('playing');
-    // explorer: fly down to the player (skippable via settings); recruiter: stay cinematic
-    runtime.inputEnabled = mode === 'recruiter' || useSettings.getState().skipIntro ? true : false;
-    if (mode === 'recruiter') useSettings.getState().set({ cameraMode: 'cinematic' });
-  };
-  return (
-    <div className="fixed inset-0 z-30 flex items-end p-6 md:items-center md:p-14">
-      <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#f7f5f0]/90 via-[#f7f5f0]/45 to-transparent" />
-      <div className="relative max-w-xl">
-        <p className="text-xs font-semibold uppercase tracking-[0.3em] text-ink-2">Welcome to the city of</p>
-        <h1 className="mt-2 font-serif text-6xl leading-none text-ink md:text-8xl">{profile.name}</h1>
-        <p className="mt-4 text-lg text-ink-2">{profile.roles.slice(0, 3).join(' · ')}</p>
-        <p className="mt-3 max-w-md text-[15px] leading-relaxed text-ink">{profile.headline} Walk the streets to explore the work, or take the quick tour.</p>
-        <div className="mt-7 flex flex-wrap gap-3">
-          <button className="btn btn-primary px-5 py-3 text-base" onClick={() => begin('explorer')}><Compass size={18} /> Explore the city</button>
-          <button className="btn px-5 py-3 text-base" onClick={() => begin('recruiter')}><Briefcase size={18} /> Recruiter tour (2 min)</button>
-        </div>
-        <label className="mt-5 flex items-center gap-2 text-sm text-ink-2">
-          <input type="checkbox" className="h-4 w-4 accent-[#c2410c]" checked={reduced} onChange={e => useSettings.getState().set({ reducedMotion: e.target.checked })} />
-          Reduce motion
-        </label>
-      </div>
-    </div>
-  );
-}
 
 const TABS = ['Profile', 'Projects', 'Skills', 'Experience', 'Contact'] as const;
 

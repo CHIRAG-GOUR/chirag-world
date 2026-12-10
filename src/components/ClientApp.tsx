@@ -1,13 +1,10 @@
 'use client';
 import dynamic from 'next/dynamic';
+import LoadingScreen from './LoadingScreen';
 
 const Game = dynamic(() => import('@/game/Game'), {
   ssr: false,
-  loading: () => (
-    <div className="fixed inset-0 grid place-items-center bg-[#d9d3c7]">
-      <p className="font-serif text-3xl text-ink">Chirag Gour</p>
-    </div>
-  ),
+  loading: () => <LoadingScreen progress={null} label="Loading the engine…" />,
 });
 
 export default function ClientApp() {
