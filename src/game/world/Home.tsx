@@ -10,6 +10,7 @@ import { useMaterials } from './materials';
 import { FONT_UI } from './Plaza';
 import DeskSetup from './DeskSetup';
 import RoomProps from './RoomProps';
+import { Figure } from './Figures';
 
 // house shell (world coords)
 const X0 = 23, X1 = 37, Z0 = 80, Z1 = 92, H = 3.6, T = 0.3;
@@ -188,19 +189,6 @@ function CodeTyping() {
   return null;
 }
 
-function Figure({ position, colors }: { position: [number, number, number]; colors: [string, string, string] }) {
-  const [body, accent, skin] = colors;
-  return (
-    <group position={position} scale={0.6}>
-      <mesh position={[0, 0.02, 0]}><cylinderGeometry args={[0.09, 0.1, 0.03, 16]} /><meshStandardMaterial color="#2b2b2b" /></mesh>
-      <mesh position={[0, 0.17, 0]}><capsuleGeometry args={[0.045, 0.12, 4, 8]} /><meshStandardMaterial color={body} roughness={0.5} /></mesh>
-      <mesh position={[0, 0.2, 0.035]}><boxGeometry args={[0.07, 0.03, 0.02]} /><meshStandardMaterial color={accent} /></mesh>
-      <mesh position={[0, 0.31, 0]}><sphereGeometry args={[0.05, 16, 12]} /><meshStandardMaterial color={skin} roughness={0.5} /></mesh>
-      <mesh position={[0, 0.335, 0]}><sphereGeometry args={[0.052, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2]} /><meshStandardMaterial color={accent} roughness={0.6} /></mesh>
-      {[-1, 1].map(s => <mesh key={s} position={[0.06 * s, 0.17, 0]} rotation-z={s * 0.4}><capsuleGeometry args={[0.016, 0.08, 4, 6]} /><meshStandardMaterial color={body} /></mesh>)}
-    </group>
-  );
-}
 
 
 function plasterWall() {
@@ -293,15 +281,15 @@ export default function Home() {
       {/* posters: own Suspense so the city never waits on them */}
       <Suspense fallback={null}><Posters /><ArcadeTv /></Suspense>
 
-      {/* shelves with action figures on the east wall */}
+      {/* lit display shelves with anime figurines on the east wall */}
+      <mesh position={[E - 0.012, 1.5, 87.6]} rotation-y={-Math.PI / 2}><planeGeometry args={[2.6, 1.25]} /><meshStandardMaterial color="#141416" roughness={0.8} /></mesh>
+      <pointLight position={[X1 - 0.75, 1.65, 87.6]} intensity={1.6} distance={2.6} decay={2} color="#ffe3b0" />
       {[1.2, 1.75].map((y, row) => (
         <group key={y} position={[X1 - 0.35, y, 87.6]}>
           <mesh material={timber} castShadow><boxGeometry args={[0.36, 0.04, 2.4]} /></mesh>
+          <mesh position={[-0.17, -0.022, 0]}><boxGeometry args={[0.012, 0.004, 2.36]} /><meshStandardMaterial color="#fff1cf" emissive="#ffd890" emissiveIntensity={2.2} toneMapped={false} /></mesh>
           {[-0.9, -0.3, 0.3, 0.9].map((z, i) => (
-            <Figure key={z} position={[0, 0.02, z]} colors={([
-              ['#f97316', '#1e3a8a', '#e8b48f'], ['#1f2937', '#dc2626', '#d69e74'], ['#e5e7eb', '#b91c1c', '#c48a62'], ['#14532d', '#facc15', '#e8b48f'],
-              ['#4338ca', '#e5e7eb', '#d69e74'], ['#7f1d1d', '#111827', '#e8b48f'], ['#0f766e', '#fde68a', '#c48a62'], ['#111827', '#f97316', '#d69e74'],
-            ] as [string, string, string][])[row * 4 + i]} />
+            <group key={z} scale={1.15}><Figure position={[0, 0.02 / 1.15, z / 1.15]} ry={-Math.PI / 2} who={(['naruto', 'sasuke', 'kakashi', 'gaara', 'minato', 'itachi', 'deidara', 'sage'] as const)[row * 4 + i]} /></group>
           ))}
         </group>
       ))}

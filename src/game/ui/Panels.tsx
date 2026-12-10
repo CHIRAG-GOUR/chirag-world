@@ -15,14 +15,14 @@ function Shell({ title, icon, children, wide = false }: { title: string; icon: R
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => { ref.current?.focus(); }, []);
   return (
-    <div className="fixed inset-0 z-30 grid place-items-center bg-ink/20 p-4" onMouseDown={(e) => { if (e.target === e.currentTarget) close(); }}>
+    <div className="fixed inset-0 z-30 grid place-items-center bg-ink/20 p-4 max-sm:p-0" onMouseDown={(e) => { if (e.target === e.currentTarget) close(); }}>
       <div ref={ref} tabIndex={-1} role="dialog" aria-modal="true" aria-label={title}
-        className={`panel flex max-h-[92vh] w-full flex-col overflow-hidden ${wide === 'xl' ? 'max-w-6xl' : wide ? 'max-w-4xl' : 'max-w-xl'}`}>
-        <header className="flex items-center justify-between border-b border-line px-5 py-3">
+        className={`panel flex max-h-[92vh] w-full flex-col overflow-hidden max-sm:h-dvh max-sm:max-h-dvh max-sm:rounded-none ${wide === 'xl' ? 'max-w-6xl' : wide ? 'max-w-4xl' : 'max-w-xl'}`}>
+        <header className="flex items-center justify-between border-b border-line px-5 py-3 max-sm:px-4 max-sm:pt-[max(0.75rem,env(safe-area-inset-top))]">
           <h2 className="flex items-center gap-2 text-sm font-semibold uppercase tracking-[0.14em] text-ink-2">{icon}{title}</h2>
-          <button className="rounded-md p-1 text-ink-2 hover:bg-paper-2" onClick={close} aria-label="Close (Esc)"><X size={18} /></button>
+          <button className="rounded-md p-1 text-ink-2 hover:bg-paper-2 pointer-coarse:p-2.5" onClick={close} aria-label="Close (Esc)"><X size={18} /></button>
         </header>
-        <div className="overflow-y-auto px-5 py-4">{children}</div>
+        <div className="overflow-y-auto px-5 py-4 max-sm:px-4 max-sm:pb-[max(1rem,env(safe-area-inset-bottom))]">{children}</div>
       </div>
     </div>
   );
@@ -76,6 +76,8 @@ function ProfileContent() {
 
 function ProjectContent({ id }: { id: string }) {
   const p = projects.find(x => x.id === id);
+  const usable = !!p?.live && p.embed !== false;
+  const [use, setUse] = useState(usable);
   if (!p) return null;
   return (
     <div className="space-y-4">
@@ -83,6 +85,18 @@ function ProjectContent({ id }: { id: string }) {
         <div className="flex flex-wrap items-baseline justify-between gap-2"><h3 className="font-serif text-3xl leading-tight">{p.name}</h3><span className="chip capitalize">{p.kind}</span></div>
         <p className="mt-1 text-ink-2">{p.tagline}</p>
       </div>
+      {usable ? (
+        <div className="flex gap-2" role="tablist" aria-label="Project view">
+          <button role="tab" aria-selected={use} className={`btn ${use ? 'btn-primary' : ''}`} onClick={() => setUse(true)}><Play size={14} /> Use it</button>
+          <button role="tab" aria-selected={!use} className={`btn ${!use ? 'btn-primary' : ''}`} onClick={() => setUse(false)}><Info size={14} /> About</button>
+        </div>
+      ) : null}
+      {usable && use ? (
+        <div className="space-y-2">
+          <iframe src={p.live} title={`${p.name}, live`} className="h-[62vh] w-full rounded-xl border border-line bg-white max-sm:h-[68dvh]" allow="camera; microphone; fullscreen; autoplay; clipboard-write; accelerometer; gyroscope" referrerPolicy="no-referrer" loading="lazy" />
+          <p className="text-xs text-ink-2">The live site, running inside the city. If it asks for the camera, allow it in the browser prompt. <a className="underline" href={p.live} target="_blank" rel="noopener noreferrer">Open in a new tab</a></p>
+        </div>
+      ) : <>
       {p.media?.length ? (
         <div className="flex snap-x gap-3 overflow-x-auto pb-1">
           {p.media.map(m => m.kind === 'video'
@@ -97,8 +111,10 @@ function ProjectContent({ id }: { id: string }) {
       <p className="text-xs text-ink-2">{p.role}{p.notes ? ` · ${p.notes}` : ''}</p>
       <div className="flex flex-wrap gap-2">
         {p.live ? <a className="btn btn-primary" href={p.live} target="_blank" rel="noopener noreferrer">Open live <ArrowUpRight size={14} /></a> : null}
+        {p.store ? <a className="btn" href={p.store} target="_blank" rel="noopener noreferrer">Google Play <ArrowUpRight size={14} /></a> : null}
         {p.repo ? <a className="btn" href={p.repo} target="_blank" rel="noopener noreferrer"><FolderGit2 size={16} /> Code <ArrowUpRight size={14} /></a> : null}
       </div>
+      </>}
     </div>
   );
 }
@@ -162,9 +178,14 @@ function AboutContent() {
   return (
     <div className="space-y-4 text-[15px] leading-relaxed">
       <p>This city is Chirag Gour&apos;s portfolio. Each district stands for a real part of his work, and every fact in it comes from his repositories and résumé.</p>
-      <ul className="grid grid-cols-2 gap-2 text-sm">
+      <ul className="grid grid-cols-2 gap-2 text-sm pointer-coarse:hidden">
         {[['W A S D', 'Move'], ['Mouse', 'Look (click to lock)'], ['Shift', 'Sprint'], ['Space', 'Jump'], ['E', 'Interact'], ['Tab', 'City map'], ['M', 'Minimap'], ['C', 'Camera mode'], ['Esc', 'Pause']].map(([k, v]) => (
           <li key={k} className="flex items-center gap-2"><span className="kbd">{k}</span>{v}</li>
+        ))}
+      </ul>
+      <ul className="hidden gap-2 text-sm pointer-coarse:grid">
+        {[['Left stick', 'Move (push fully to run)'], ['Drag right side', 'Look around'], ['Hand button', 'Interact'], ['Arrow button', 'Jump'], ['Map icon', 'City map']].map(([k, v]) => (
+          <li key={k} className="flex items-center gap-2"><span className="chip">{k}</span>{v}</li>
         ))}
       </ul>
       <p className="text-sm text-ink-2">Progress is saved in this browser only. Districts marked &ldquo;under construction&rdquo; are being built; their information is already readable from the map and gateways.</p>
@@ -236,7 +257,7 @@ function SettingsContent() {
     <div className="space-y-5 text-sm">
       <fieldset>
         <legend className="mb-2 font-semibold">Graphics quality</legend>
-        <div className="grid grid-cols-4 gap-2">
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
           {(Object.keys(qualities) as QualityId[]).map(q => (
             <button key={q} onClick={() => s.set({ quality: q })} className={`btn justify-center ${s.quality === q ? 'btn-primary' : ''}`}>{qualities[q].label}</button>
           ))}
@@ -296,5 +317,5 @@ export default function Panels() {
   if (!it) return null;
   const body = it.kind === 'project' ? <ProjectContent id={it.ref!} /> : it.kind === 'skill' ? <SkillContent id={it.ref!} /> : it.kind === 'career' ? <CareerContent id={it.ref!} /> : it.kind === 'link' ? <LinkContent /> : it.kind === 'game' ? <GameContent /> : it.kind === 'profile' ? <ProfileContent /> : it.kind === 'missions' ? <MissionsContent /> : it.kind === 'about' ? <AboutContent /> : it.kind === 'map' ? <MapContent /> : <DistrictContent id={it.ref as DistrictId} />;
   const icon = it.kind === 'game' ? <Play size={16} /> : it.kind === 'profile' ? <Briefcase size={16} /> : it.kind === 'missions' ? <Flag size={16} /> : it.kind === 'map' ? <MapPinned size={16} /> : <Info size={16} />;
-  return <Shell title={it.title} icon={icon} wide={it.kind === 'game' ? 'xl' : it.kind === 'map' || it.kind === 'project'}>{body}</Shell>;
+  return <Shell title={it.title} icon={icon} wide={it.kind === 'game' || it.kind === 'project' ? 'xl' : it.kind === 'map'}>{body}</Shell>;
 }

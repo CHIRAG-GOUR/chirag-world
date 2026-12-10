@@ -1,12 +1,12 @@
 'use client';
 // Bedroom sports corner: a cricket bat leaning on the desk with a ball and an open kit bag beside it,
-// a red heavy bag hanging from the ceiling and red gloves resting on the desk (boxing activity comes later).
+// a red heavy bag hanging from the ceiling with red gloves hung beside it (boxing activity comes later).
 import { useMemo } from 'react';
 import * as THREE from 'three';
 import { RoundedBox } from '@react-three/drei';
 import { CuboidCollider, RigidBody } from '@react-three/rapier';
 
-const FLOOR = 0.24, CEILING = 3.6, DESK_TOP = FLOOR + 0.74 + 0.035;
+const FLOOR = 0.24, CEILING = 3.6;
 const RED = '#c4161c';
 
 /** Grained English-willow blade face with a black / red / gold sticker band (no brand wordmark). */
@@ -103,6 +103,14 @@ function PunchingBag() {
       <mesh position={[0, bagBottom + bagH / 2, 0]} material={leather} castShadow><capsuleGeometry args={[0.18, bagH - 0.36, 6, 24]} /></mesh>
       {[0.25, 0.75].map(f => <mesh key={f} position={[0, bagBottom + bagH * f, 0]}><torusGeometry args={[0.182, 0.006, 6, 32]} /><meshStandardMaterial color="#111" /></mesh>)}
       <mesh position={[0, bagBottom + bagH * 0.5, 0.181]}><planeGeometry args={[0.16, 0.24]} /><meshStandardMaterial color="#111" roughness={0.5} /></mesh>
+      {/* the gloves hang by their laces from a hook bar on the chain */}
+      <mesh position={[0, top + 0.62, 0]} rotation-z={Math.PI / 2} material={steel}><cylinderGeometry args={[0.008, 0.008, 0.64, 6]} /></mesh>
+      {([-1, 1] as const).map(s => (
+        <group key={s} position={[s * 0.3, top + 0.62, 0]}>
+          <mesh position={[0, -0.12, 0]}><cylinderGeometry args={[0.003, 0.003, 0.24, 4]} /><meshStandardMaterial color="#f4f4f4" /></mesh>
+          <group position={[0, -0.24, 0]} rotation={[Math.PI / 2, 0, s * 0.08]}><BoxingGlove position={[0, -0.05, 0.12]} ry={0} flip={s} /></group>
+        </group>
+      ))}
     </group>
   );
 }
@@ -126,9 +134,6 @@ export default function RoomProps() {
       <CricketBall position={[31.45, FLOOR + 0.036, 90.78]} />
       <KitBag />
       <PunchingBag />
-      {/* gloves resting on the left side of the desk */}
-      <BoxingGlove position={[30.3, DESK_TOP, 91.15]} ry={0.5} />
-      <BoxingGlove position={[30.48, DESK_TOP, 91.05]} ry={-0.3} flip={-1} />
       <RigidBody type="fixed" colliders={false}>
         <CuboidCollider args={[0.2, 0.6, 0.2]} position={[33.8, FLOOR + 1.35, 84.6]} />
         <CuboidCollider args={[0.45, 0.17, 0.2]} position={[32.05, FLOOR + 0.17, 91.3]} />

@@ -9,10 +9,17 @@ export type Exhibit = { id: string; kind: ExhibitKind; ref: string; district: Di
 
 const D = Math.SQRT1_2;
 
-// Project Museum: twelve exhibits lining both sides of the east boulevard (z = 0)
-const museum: Exhibit[] = projects.map((p, i) => {
-  const side = i < 6 ? -1 : 1;
-  return { id: `exhibit-${p.id}`, kind: 'project', ref: p.id, district: 'museum', x: [75, 90, 105, 135, 150, 165][i % 6], z: side * 18, ry: side < 0 ? 0 : Math.PI, title: p.name, front: 4 };
+// Project Museum: twelve exhibits lining both sides of the east boulevard (z = 0), the rest facing the
+// cross street (x = 120). Featured work first, so it gets the boulevard.
+const FEATURED = ['skillizee', 'eat-better', 'salty', 'olympiad', 'lessonforge', 'chronos', 'zeeprep', 'voice-bridge', 'gemini-sentinel', 'podcast', 'architecture', 'student-dashboard'];
+const museumOrder = [...FEATURED.filter(id => projects.some(p => p.id === id)), ...projects.map(p => p.id).filter(id => !FEATURED.includes(id))];
+const CROSS: [number, number, number][] = [[101, -32, Math.PI / 2], [101, -46, Math.PI / 2], [139, -32, -Math.PI / 2], [139, -46, -Math.PI / 2], [101, 32, Math.PI / 2], [101, 46, Math.PI / 2], [139, 32, -Math.PI / 2], [139, 46, -Math.PI / 2]];
+const museum: Exhibit[] = museumOrder.map((id, i) => {
+  const p = projects.find(q => q.id === id)!;
+  const base = { id: `exhibit-${id}`, kind: 'project' as const, ref: id, district: 'museum' as const, title: p.name, front: 4 };
+  if (i < 12) { const side = i < 6 ? -1 : 1; return { ...base, x: [75, 90, 105, 135, 150, 165][i % 6], z: side * 18, ry: side < 0 ? 0 : Math.PI }; }
+  const [x, z, ry] = CROSS[(i - 12) % CROSS.length];
+  return { ...base, x, z, ry };
 });
 
 // Developer District: one tower per skill group along the west boulevard
@@ -33,11 +40,11 @@ const careerWalk: Exhibit[] = career.map((c, i) => {
 // Product District: two case studies told as problem → solution → shipped → stack
 const product: Exhibit[] = [
   { id: 'case-podcast', kind: 'case', ref: 'podcast', district: 'product', x: -150, z: 80, ry: Math.PI, title: 'Case study · Podcast AI Studio', front: 4 },
-  { id: 'case-sat-reports', kind: 'case', ref: 'sat-reports', district: 'product', x: -78, z: 150, ry: Math.PI / 2, title: 'Case study · SAT Report Generator', front: 4 },
+  { id: 'case-gemini-sentinel', kind: 'case', ref: 'gemini-sentinel', district: 'product', x: -78, z: 150, ry: Math.PI / 2, title: 'Case study · Gemini Sentinel', front: 4 },
 ];
 
 // Innovation Lab: a glass dome per AI, automation and 3D project
-const LAB = ['podcast', 'mood-mirror', 'sat-reports', 'eat-better', 'physics', 'celestial'];
+const LAB = ['podcast', 'mood-mirror', 'ar-gesture', 'eat-better', 'physics', 'celestial'];
 const domeAt: [number, number][] = [[-161, -90], [-139, -90], [-161, -150], [-139, -150], [-90, -161], [-90, -139]];
 const lab: Exhibit[] = LAB.map((id, i) => {
   const [x, z] = domeAt[i];

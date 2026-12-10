@@ -2,6 +2,7 @@
 // no building has hand-written interaction logic.
 import { districts, type DistrictId } from './world';
 import { exhibits, frontOf, type Exhibit } from './exhibits';
+import { projects } from './portfolio';
 
 export type PanelKind = 'profile' | 'map' | 'missions' | 'about' | 'district' | 'action' | 'zone' | 'game' | 'project' | 'skill' | 'career' | 'link';
 
@@ -17,7 +18,7 @@ export type Interactable = {
 };
 
 const EXHIBIT: Record<Exhibit['kind'], (e: Exhibit) => Pick<Interactable, 'kind' | 'label'>> = {
-  project: e => ({ kind: 'project', label: `see ${e.title}` }),
+  project: e => { const p = projects.find(q => q.id === e.ref); return { kind: 'project', label: `${p?.live && p.embed !== false ? 'use' : 'see'} ${e.title}` }; },
   case: () => ({ kind: 'project', label: 'read the case study' }),
   lab: e => ({ kind: 'project', label: `step into the ${e.title} lab` }),
   skill: e => ({ kind: 'skill', label: `read the ${e.title} stack` }),

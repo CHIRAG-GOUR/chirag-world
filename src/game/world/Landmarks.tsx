@@ -2,10 +2,10 @@
 // District landmarks: Project Museum, Developer towers, Career walk, Product case studies, Innovation Lab
 // domes and the Skyline tower. Positions come from data/exhibits.ts, words from data/portfolio.ts.
 // Each district mounts only once the player (or car) gets within ~190 m, so its textures load on approach.
-import { Suspense, useMemo, useRef, useState } from 'react';
+import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
-import { Text, useTexture } from '@react-three/drei';
+import { Text, useTexture, useVideoTexture } from '@react-three/drei';
 import { RigidBody, CuboidCollider } from '@react-three/rapier';
 import { useMaterials } from './materials';
 import { FONT_UI } from './Plaza';
@@ -49,6 +49,31 @@ function Picture({ src, w, h }: { src: string; w: number; h: number }) {
   return <mesh><planeGeometry args={[pw, ph]} /><meshBasicMaterial map={tex} toneMapped={false} /></mesh>;
 }
 
+/** A muted looping screen recording; plays only while mounted (the exhibit mounts it when you are close). */
+function VideoPicture({ src, w, h }: { src: string; w: number; h: number }) {
+  const tex = useVideoTexture(src, { muted: true, loop: true, start: true, playsInline: true, crossOrigin: 'anonymous' });
+  useEffect(() => {
+    const v = tex.image as HTMLVideoElement;
+    v.play().catch(() => {});
+    return () => v.pause(); // the texture is cached: pause it when the player walks away
+  }, [tex]);
+  return <mesh><planeGeometry args={[Math.min(w, h * 16 / 9), Math.min(h, w * 9 / 16)]} /><meshBasicMaterial map={tex} toneMapped={false} /></mesh>;
+}
+
+/** True while the player (or car) is within r of (x, z); checked twice a second. */
+function useClose(x: number, z: number, r: number) {
+  const [close, setClose] = useState(false);
+  const t = useRef(1);
+  useFrame((_, dt) => {
+    if ((t.current += dt) < 0.5) return;
+    t.current = 0;
+    const p = runtime.driving ? runtime.car.position : runtime.position;
+    const c = Math.hypot(p.x - x, p.z - z) < r;
+    if (c !== close) setClose(c);
+  });
+  return close;
+}
+
 function Place({ e, children }: { e: Exhibit; children: React.ReactNode }) {
   return <group position={[e.x, 0, e.z]} rotation-y={e.ry}>{children}</group>;
 }
@@ -66,13 +91,21 @@ function useTower(w: number, h: number, d: number, color: string) {
 // ------------------------------------------------------------------ Project Museum
 function MuseumExhibit({ e }: { e: Exhibit }) {
   const M = useMaterials();
-  const p = project(e.ref), src = heroImage(p);
+  const p = project(e.ref), demo = p.media?.find(m => m.kind === 'video' && m.src.endsWith('/demo.mp4'));
+  const src = demo?.poster ?? heroImage(p), close = useClose(e.x, e.z, 35);
+  const still = src ? <Picture src={src} w={8.5} h={4.6} /> : null;
   return (
     <Place e={e}>
       <mesh position={[0, 0.25, 0]} material={M.limestone} receiveShadow><boxGeometry args={[9.4, 0.5, 3.2]} /></mesh>
       <mesh position={[0, 3.7, -0.5]} material={M.metal}><boxGeometry args={[9, 6.4, 0.3]} /></mesh>
       <mesh position={[0, 1.95, -0.34]}><boxGeometry args={[8.6, 0.1, 0.02]} /><meshStandardMaterial color={KIND_COLOR[p.kind]} /></mesh>
-      {src ? <Suspense fallback={null}><group position={[0, 4.35, -0.33]}><Picture src={src} w={8.5} h={4.6} /></group></Suspense> : null}
+      <Suspense fallback={null}>
+        <group position={[0, 4.35, -0.33]}>
+          {demo && close ? <Suspense fallback={still}><VideoPicture src={demo.src} w={8.5} h={4.6} /></Suspense> : still}
+          {!src ? <Text font={FONT_UI} fontSize={0.3} lineHeight={1.5} color="#f6f3ec" anchorX="center" anchorY="middle" maxWidth={7.6} textAlign="center">{p.features.slice(0, 4).join('\n')}</Text> : null}
+        </group>
+      </Suspense>
+      {p.live && p.embed !== false ? <Text font={FONT_UI} fontSize={0.2} color="#f2c14e" position={[0, 0.72, -0.33]} anchorX="center" anchorY="middle" letterSpacing={0.08}>PRESS E TO USE IT</Text> : null}
       <Text font={FONT_UI} fontSize={0.42} color="#f6f3ec" position={[0, 1.55, -0.33]} anchorX="center" anchorY="middle" maxWidth={8.4}>{p.name}</Text>
       <Text font={FONT_UI} fontSize={0.2} color="#cfc8ba" position={[0, 1.05, -0.33]} anchorX="center" anchorY="middle" maxWidth={8.4}>{p.tagline}</Text>
       <RigidBody type="fixed" colliders={false}><CuboidCollider args={[4.7, 3.4, 1.6]} position={[0, 3.4, -0.2]} /></RigidBody>

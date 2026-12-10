@@ -89,8 +89,8 @@ export default function Hud() {
       <div className={`absolute left-3 top-3 w-[min(18rem,52vw)] sm:left-4 sm:top-4 ${live.driving ? 'pointer-coarse:hidden' : ''}`}>
         <div className="panel pointer-events-auto px-3 py-2.5 sm:px-4 sm:py-3">
           <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-ink-2"><MapPin size={13} />{district ? districtById[district].name : 'City streets'}</div>
-          <div className="mt-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-ink-2">To do</div>
-          <ul className="mt-1 space-y-1.5">
+          <div className="mt-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-ink-2 max-sm:hidden">To do</div>
+          <ul className="mt-1 space-y-1.5 max-sm:mt-1.5">
             {shown.map(m => {
               const ok = done.includes(m.id), active = missions[nextIdx]?.id === m.id;
               return (
@@ -98,14 +98,14 @@ export default function Hud() {
                   {ok ? <CheckCircle2 size={15} className="mt-0.5 shrink-0 text-olive" /> : <Circle size={15} className={`mt-0.5 shrink-0 ${active ? 'text-accent' : 'text-ink-2'}`} />}
                   <div>
                     <div className={ok ? 'line-through' : active ? 'font-semibold' : ''}>{m.title}</div>
-                    {active ? <div className="text-xs text-ink-2">{m.hint}</div> : null}
+                    {active ? <div className="text-xs text-ink-2 max-sm:hidden">{m.hint}</div> : null}
                   </div>
                 </li>
               );
             })}
             {nextIdx === -1 ? <li className="text-sm font-semibold">Every task complete.</li> : null}
           </ul>
-          <div className="mt-2 text-[11px] text-ink-2">{done.length} of {missions.length} done</div>
+          <div className="mt-2 text-[11px] text-ink-2 max-sm:mt-1">{done.length} of {missions.length} done</div>
         </div>
         {live.label && !live.seated ? (
           <GoalCompass label={live.label} size={16} className="panel mt-2 flex items-center gap-2 px-3 py-1.5 text-xs sm:hidden" />
@@ -135,12 +135,12 @@ export default function Hud() {
       <div className="absolute bottom-10 left-1/2 flex -translate-x-1/2 flex-col items-center gap-2 pointer-coarse:bottom-44">
         {it && !panel && !live.driving ? (
           <button className="panel pointer-events-auto flex items-center gap-3 px-4 py-2.5 text-sm" onClick={() => openInteractable(it.id)}>
-            <span className="kbd">E</span><span>{it.label[0].toUpperCase() + it.label.slice(1)}</span>
+            <span className="kbd pointer-coarse:hidden">E</span><span className="max-w-[70vw] truncate">{it.label[0].toUpperCase() + it.label.slice(1)}</span>
           </button>
         ) : null}
         {(live.carNear || live.driving) && !panel ? (
           <button className="panel pointer-events-auto flex items-center gap-3 px-4 py-2.5 text-sm" onClick={toggleCar}>
-            <span className="kbd">F</span><Car size={16} /><span>{live.driving ? 'Get out' : 'Drive the supercar'}</span>
+            <span className="kbd pointer-coarse:hidden">F</span><Car size={16} /><span>{live.driving ? 'Get out' : 'Drive the supercar'}</span>
           </button>
         ) : null}
         {live.driving ? (
