@@ -15,6 +15,7 @@ import { touch } from '../player/touch';
 import { useSession } from '../state/stores';
 import type { Controls } from '../player/Player';
 import { newDrive, step } from './drive';
+import { pop } from '../audio/soundscape';
 
 export const CAR_URL = '/models/car.glb';
 useGLTF.preload(CAR_URL);
@@ -23,6 +24,12 @@ const HALF = { x: 0.95, y: 0.45, z: 2.15 };
 const WHEEL_R = 0.335;
 const STEP = 1 / 120;
 const UP = new THREE.Vector3(0, 1, 0);
+// exhaust flame: open cone pointing out of the tailpipe (-Z), additive and untoned so bloom picks it up
+const FLAME_GEO = new THREE.ConeGeometry(0.075, 0.5, 10, 1, true).translate(0, 0.25, 0).rotateX(-Math.PI / 2);
+const GLOW_GEO = new THREE.IcosahedronGeometry(0.1, 1); // reads from the chase camera, which sees the cone end-on
+const CORE_GEO = new THREE.ConeGeometry(0.04, 0.22, 8, 1, true).translate(0, 0.11, 0).rotateX(-Math.PI / 2);
+const flameMat = (c: string) => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, side: THREE.DoubleSide });
+const FLAME = { outer: flameMat('#ff6a10'), core: flameMat('#6fb7ff') }; // one car, so shared module-level materials
 const lerpAngle = (a: number, b: number, t: number) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * t;
 
 export default function Car() {
@@ -37,8 +44,9 @@ export default function Car() {
   const st = useRef({
     s: newDrive(runtime.car.yaw), acc: 0, spin: 0,
     x: runtime.car.position.x, z: runtime.car.position.z, px: runtime.car.position.x, pz: runtime.car.position.z, pyaw: runtime.car.yaw,
-    y: HALF.y + 0.25, input: { throttle: 0, brake: 0, steer: 0, handbrake: false },
+    y: HALF.y + 0.25, dt: 1 / 60, input: { throttle: 0, brake: 0, steer: 0, handbrake: false },
     q: new THREE.Quaternion(), ray: null as null | InstanceType<typeof rapier.Ray>,
+    pitch: 0, roll: 0, lastThr: 0, lastGear: 1, pops: 0, nextPop: 0, flame: 0, clock: 0,
   });
 
   const model = useMemo(() => {
@@ -55,8 +63,10 @@ export default function Car() {
     });
     const wheels = ['Wheel_FL', 'Wheel_FR', 'Wheel_RL', 'Wheel_RR'].map(n => scene.getObjectByName(n)!);
     for (const w of wheels) w.rotation.order = 'YXZ'; // spin about the axle, then steer
-    return { wheels, body: scene.getObjectByName('CarBody')!, brake: brake as THREE.MeshStandardMaterial | null, head: head as THREE.MeshStandardMaterial | null };
+    const exhausts = ['Exhaust_L0', 'Exhaust_L1', 'Exhaust_R0', 'Exhaust_R1'].map(n => scene.getObjectByName(n)?.position.clone()).filter(Boolean) as THREE.Vector3[];
+    return { exhausts, wheels, body: scene.getObjectByName('CarBody')!, brake: brake as THREE.MeshStandardMaterial | null, head: head as THREE.MeshStandardMaterial | null };
   }, [scene]);
+  const flames = useRef<THREE.Group>(null);
   const parts = useRef(model);
   useEffect(() => { parts.current = model; }, [model]);
 
@@ -83,7 +93,9 @@ export default function Car() {
     input.handbrake = !!(k && (k.jump || td.handbrake));
 
     // fixed-rate handling
-    S.acc = Math.min(S.acc + Math.min(rawDt, 0.1), 0.1);
+    // smoothed frame time: measured deltas jitter by a few ms even when frames are presented evenly
+    S.dt += (Math.min(rawDt, 0.05) - S.dt) * 0.15;
+    S.acc = Math.min(S.acc + (rawDt > 0.05 ? rawDt : S.dt), 0.1);
     while (S.acc >= STEP) {
       S.px = S.x; S.pz = S.z; S.pyaw = s.yaw;
       step(s, input, STEP);
@@ -112,7 +124,7 @@ export default function Car() {
     S.ray.origin.x = nx; S.ray.origin.y = ny; S.ray.origin.z = nz;
     const hit = world.castRay(S.ray, HALF.y + 1, true, rapier.QueryFilterFlags.EXCLUDE_SENSORS, undefined, collider, body);
     if (hit) ny = ny - hit.timeOfImpact + HALF.y + 0.02;
-    S.y += (ny - S.y) * Math.min(1, 30 * rawDt); // soften kerb steps
+    S.y += (ny - S.y) * Math.min(1, 12 * S.dt); // kerbs rise like suspension, not a hop
     S.q.setFromAxisAngle(UP, yaw);
     body.setNextKinematicTranslation({ x: nx, y: ny, z: nz });
     body.setNextKinematicRotation(S.q);
@@ -129,8 +141,28 @@ export default function Car() {
     const model = parts.current;
     S.spin += (s.fwd / WHEEL_R) * rawDt;
     for (let i = 0; i < 4; i++) { const w = model.wheels[i]; w.rotation.x = S.spin; if (i < 2) w.rotation.y = s.steer; }
-    model.body.rotation.x = THREE.MathUtils.clamp(-s.longAcc * 0.0035, -0.03, 0.03); // nose dips braking, squats accelerating
-    model.body.rotation.z = THREE.MathUtils.clamp(s.latAcc * 0.0035, -0.04, 0.04); // leans to the outside of the turn
+    // body pitch/roll eased like dampers: raw accelerations step at gear shifts and would make the body twitch
+    const ease = Math.min(1, 5 * S.dt);
+    S.pitch += (THREE.MathUtils.clamp(-s.longAcc * 0.003, -0.025, 0.025) - S.pitch) * ease; // nose dips braking, squats accelerating
+    S.roll += (THREE.MathUtils.clamp(s.latAcc * 0.003, -0.035, 0.035) - S.roll) * ease; // leans to the outside of the turn
+    model.body.rotation.x = S.pitch;
+    model.body.rotation.z = S.roll;
+
+    // exhaust pops: a burst of crackles on lift-off from high revs, a single bang on a full-throttle upshift
+    S.clock += rawDt;
+    if (runtime.driving) {
+      if (S.lastThr > 0.5 && input.throttle < 0.1 && s.rpm > 4500) { S.pops = 3 + Math.floor(Math.random() * 4); S.nextPop = S.clock + 0.04; }
+      if (s.gear > S.lastGear && S.lastGear > 0 && input.throttle > 0.5) { S.pops = Math.max(S.pops, 1 + (Math.random() < 0.5 ? 1 : 0)); S.nextPop = S.clock; }
+    } else S.pops = 0;
+    S.lastThr = input.throttle; S.lastGear = s.gear;
+    const fl = flames.current;
+    if (S.pops > 0 && S.clock >= S.nextPop && fl) {
+      S.pops--; S.nextPop = S.clock + 0.06 + Math.random() * 0.17;
+      S.flame = 1; pop(0.6 + Math.random() * 0.5);
+      for (const f of fl.children) { f.visible = Math.random() < 0.75; f.scale.set(0.8 + Math.random() * 0.5, 0.8 + Math.random() * 0.5, 0.6 + Math.random() * 0.9); }
+    }
+    S.flame = Math.max(0, S.flame - rawDt / 0.09);
+    if (fl) { fl.visible = S.flame > 0; FLAME.outer.opacity = S.flame; FLAME.core.opacity = S.flame * 0.9; }
     const braking = (s.gear > 0 ? input.brake : input.throttle) > 0.05 || input.handbrake;
     if (model.brake) model.brake.emissiveIntensity = braking ? 6 : 1.2;
     if (model.head) model.head.emissiveIntensity = runtime.driving ? 2.5 : 0.6;
@@ -145,6 +177,15 @@ export default function Car() {
       </RigidBody>
       <group ref={visual} position={[runtime.car.position.x, 0.25, runtime.car.position.z]} rotation={[0, runtime.car.yaw, 0]}>
         <primitive object={scene} />
+        <group ref={flames} visible={false}>
+          {model.exhausts.map((p, i) => (
+            <group key={i} position={p}>
+              <mesh geometry={FLAME_GEO} material={FLAME.outer} />
+              <mesh geometry={CORE_GEO} material={FLAME.core} />
+              <mesh geometry={GLOW_GEO} material={FLAME.outer} position={[0, 0, -0.06]} />
+            </group>
+          ))}
+        </group>
       </group>
     </>
   );
