@@ -59,6 +59,7 @@ type SettingsState = {
   invertY: boolean;
   volume: number; // 0..1
   muted: boolean;
+  music: boolean; // generative city soundtrack on top of the ambience
   reducedMotion: boolean;
   skipIntro: boolean;
   minimap: boolean;
@@ -74,6 +75,7 @@ export const useSettings = create<SettingsState>()(
       invertY: false,
       volume: 0.6,
       muted: false,
+      music: true,
       reducedMotion: false,
       skipIntro: false,
       minimap: true,

@@ -35,7 +35,11 @@ export const runtime = {
   // car
   driving: false,
   carNear: false,
-  car: { position: HOME.carSpot.clone(), yaw: Math.PI / 2, speed: 0, steer: 0 },
+  car: {
+    position: HOME.carSpot.clone(), yaw: Math.PI / 2, speed: 0, steer: 0,
+    rpm: 900, gear: 1, // gear: -1 reverse, 1..6 forward
+    throttle: 0, brake: 0, handbrake: false, slip: 0, // 0..1 pedal inputs; slip = tyre slide (m/s) for screech
+  },
 };
 
 export const SPAWN = HOME.standUp.clone();

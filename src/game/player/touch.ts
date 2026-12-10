@@ -4,4 +4,5 @@ export const touch = {
   sprint: false,
   jump: false,
   look: { dx: 0, dy: 0 }, // accumulated camera drag, consumed by the camera rig
+  drive: { throttle: 0, brake: 0, steer: 0, handbrake: false }, // on-screen pedals + steering while driving (steer: left +)
 };

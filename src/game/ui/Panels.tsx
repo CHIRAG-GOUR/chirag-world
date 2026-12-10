@@ -158,6 +158,11 @@ function SettingsContent() {
         </div>
         <p className="mt-1 text-xs text-ink-2">Changes resolution, shadows, ambient occlusion, bloom, draw distance and tree density.</p>
       </fieldset>
+      <label className="flex items-center justify-between gap-4">Volume
+        <input type="range" min={0} max={1} step={0.05} value={s.volume} onChange={e => s.set({ volume: +e.target.value })} className="w-48 accent-[#c2410c]" />
+      </label>
+      <label className="flex items-center justify-between">Mute all sound<input type="checkbox" checked={s.muted} onChange={e => s.set({ muted: e.target.checked })} className="h-4 w-4 accent-[#c2410c]" /></label>
+      <label className="flex items-center justify-between">City music<input type="checkbox" checked={s.music} onChange={e => s.set({ music: e.target.checked })} className="h-4 w-4 accent-[#c2410c]" /></label>
       <label className="flex items-center justify-between gap-4">Mouse sensitivity
         <input type="range" min={0.2} max={2} step={0.05} value={s.sensitivity} onChange={e => s.set({ sensitivity: +e.target.value })} className="w-48 accent-[#c2410c]" />
       </label>
