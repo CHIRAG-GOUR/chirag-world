@@ -35,6 +35,8 @@ function tuneMaterial(m: THREE.MeshStandardMaterial) {
     m.transparent = false;
     m.side = THIN.has(m.name) ? THREE.DoubleSide : THREE.FrontSide;
   }
+  // lighter skin: offsets the city colour grade's saturation boost (tints the texture, >1 brightens)
+  if (m.name === 'M_ChiragSkin') m.color.setRGB(1.22, 1.17, 1.15);
   m.needsUpdate = true;
 }
 
