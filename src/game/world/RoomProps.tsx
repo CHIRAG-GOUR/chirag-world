@@ -1,7 +1,9 @@
 'use client';
 // Bedroom sports corner: a cricket bat leaning on the desk with a ball and an open kit bag beside it,
 // a red heavy bag hanging from the ceiling with red gloves hung beside it (boxing activity comes later).
-import { useMemo } from 'react';
+import { useMemo, useRef } from 'react';
+import { useFrame } from '@react-three/fiber';
+import { boxing, land, stepBag, PUNCH_HIT, PUNCH_LEN } from '../systems/boxing';
 import * as THREE from 'three';
 import { RoundedBox, Text } from '@react-three/drei';
 import { FONT_UI } from './Plaza';
@@ -91,9 +93,17 @@ function PunchingBag() {
   const leather = useMemo(() => new THREE.MeshStandardMaterial({ color: RED, roughness: 0.38, metalness: 0.05 }), []);
   const steel = useMemo(() => new THREE.MeshStandardMaterial({ color: '#9ca3af', metalness: 0.85, roughness: 0.3 }), []);
   const bagBottom = FLOOR + 0.75, bagH = 1.15, top = bagBottom + bagH;
+  const swing = useRef<THREE.Group>(null), hook = useRef<THREE.Group>(null);
+  useFrame((_, dt) => {
+    stepBag(Math.min(dt, 0.05));
+    if (swing.current) swing.current.rotation.set(boxing.swing.x, 0, boxing.swing.z);
+    if (hook.current) hook.current.visible = !boxing.active; // the gloves are on Chirag's hands while boxing
+  });
   return (
     <group position={[33.8, 0, 84.6]}>
       <mesh position={[0, CEILING - 0.03, 0]} material={steel}><cylinderGeometry args={[0.09, 0.09, 0.05, 16]} /></mesh>
+      {/* everything below the ceiling mount swings about it */}
+      <group position={[0, CEILING, 0]}><group ref={swing}><group position={[0, -CEILING, 0]}>
       <mesh position={[0, (CEILING + top + 0.28) / 2, 0]} material={steel}><cylinderGeometry args={[0.008, 0.008, CEILING - top - 0.28, 6]} /></mesh>
       {[0, 1, 2, 3].map(i => (
         <mesh key={i} position={[Math.cos(i * Math.PI / 2) * 0.08, top + 0.14, Math.sin(i * Math.PI / 2) * 0.08]} rotation={[Math.sin(i * Math.PI / 2) * 0.5, 0, -Math.cos(i * Math.PI / 2) * 0.5]} material={steel}>
@@ -106,14 +116,43 @@ function PunchingBag() {
       <mesh position={[0, bagBottom + bagH * 0.5, 0.181]}><planeGeometry args={[0.16, 0.24]} /><meshStandardMaterial color="#111" roughness={0.5} /></mesh>
       {/* the gloves hang by their laces from a hook bar on the chain */}
       <mesh position={[0, top + 0.62, 0]} rotation-z={Math.PI / 2} material={steel}><cylinderGeometry args={[0.008, 0.008, 0.64, 6]} /></mesh>
-      {([-1, 1] as const).map(s => (
-        <group key={s} position={[s * 0.3, top + 0.62, 0]}>
-          <mesh position={[0, -0.12, 0]}><cylinderGeometry args={[0.003, 0.003, 0.24, 4]} /><meshStandardMaterial color="#f4f4f4" /></mesh>
-          <group position={[0, -0.24, 0]} rotation={[Math.PI / 2, 0, s * 0.08]}><BoxingGlove position={[0, -0.05, 0.12]} ry={0} flip={s} /></group>
-        </group>
-      ))}
+      <group ref={hook}>
+        {([-1, 1] as const).map(s => (
+          <group key={s} position={[s * 0.3, top + 0.62, 0]}>
+            <mesh position={[0, -0.12, 0]}><cylinderGeometry args={[0.003, 0.003, 0.24, 4]} /><meshStandardMaterial color="#f4f4f4" /></mesh>
+            <group position={[0, -0.24, 0]} rotation={[Math.PI / 2, 0, s * 0.08]}><BoxingGlove position={[0, -0.05, 0.12]} ry={0} flip={s} /></group>
+          </group>
+        ))}
+      </group>
+      </group></group></group>
     </group>
   );
+}
+
+/** First-person gloves while boxing: guard up at the bottom of the view, jab out to the bag and back. */
+function FirstPersonGloves() {
+  const g = useRef<(THREE.Group | null)[]>([]);
+  const v = useMemo(() => new THREE.Vector3(), []);
+  useFrame(({ camera }, dt) => {
+    for (const side of [0, 1]) {
+      const o = g.current[side];
+      if (!o) continue;
+      o.visible = boxing.active;
+      if (!boxing.active) continue;
+      const before = boxing.punchT[side];
+      const t = (boxing.punchT[side] = before + dt);
+      if (before < PUNCH_HIT && t >= PUNCH_HIT) land(side);
+      // out fast, back slower
+      const k = t < PUNCH_HIT ? t / PUNCH_HIT : t < PUNCH_LEN ? 1 - (t - PUNCH_HIT) / (PUNCH_LEN - PUNCH_HIT) : 0;
+      const e = k * k * (3 - 2 * k), sx = side ? 1 : -1;
+      const bob = Math.sin(performance.now() / 260 + side * 1.7) * 0.012 * (1 - e);
+      v.set(sx * (0.19 - 0.12 * e), -0.17 + 0.07 * e + bob, -0.5 - 0.55 * e);
+      o.position.copy(camera.position).add(v.applyQuaternion(camera.quaternion));
+      o.quaternion.copy(camera.quaternion);
+      o.rotateY(Math.PI); o.rotateZ(sx * (0.35 - 0.3 * e)); o.rotateX(-0.25 + 0.2 * e);
+    }
+  });
+  return <>{[0, 1].map(s => <group key={s} ref={el => { g.current[s] = el; }} visible={false}><BoxingGlove position={[0, -0.05, 0]} ry={0} flip={s ? 1 : -1} /></group>)}</>;
 }
 
 function BoxingGlove({ position, ry, flip = 1 }: { position: [number, number, number]; ry: number; flip?: 1 | -1 }) {
@@ -145,6 +184,7 @@ export default function RoomProps() {
   return (
     <group>
       <Mailbox />
+      <FirstPersonGloves />
       <CricketBat />
       <CricketBall position={[31.45, FLOOR + 0.036, 90.78]} />
       <KitBag />

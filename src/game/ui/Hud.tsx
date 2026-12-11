@@ -4,6 +4,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { MapPin, Compass, Landmark, Flag, Map as MapIcon, Pause, CheckCircle2, Circle, Navigation, Car, Mail, FileDown } from 'lucide-react';
 import { profile } from '../data/portfolio';
+import { boxing } from '../systems/boxing';
+import BoxingHud from './BoxingHud';
 import { useProgress, useSession, useSettings } from '../state/stores';
 import { districtById, districts, missions } from '../data/world';
 import { interactableById, interactables } from '../data/interactables';
@@ -26,12 +28,12 @@ function Stat({ icon, label, value, total }: { icon: React.ReactNode; label: str
 
 /** Discrete HUD state (label, in car, near car, seated): re-renders only when one of them changes. */
 function useLive() {
-  const [v, setV] = useState({ label: '', driving: false, carNear: false, seated: true, gaming: false });
+  const [v, setV] = useState({ label: '', driving: false, carNear: false, seated: true, gaming: false, boxing: false });
   useEffect(() => {
     const t = window.setInterval(() => {
       const label = currentObjective(useProgress.getState().missionsDone)?.label ?? '';
-      setV(p => (p.label === label && p.driving === runtime.driving && p.carNear === runtime.carNear && p.seated === runtime.seated && p.gaming === runtime.gaming
-        ? p : { label, driving: runtime.driving, carNear: runtime.carNear, seated: runtime.seated, gaming: runtime.gaming }));
+      setV(p => (p.label === label && p.driving === runtime.driving && p.carNear === runtime.carNear && p.seated === runtime.seated && p.gaming === runtime.gaming && p.boxing === boxing.active
+        ? p : { label, driving: runtime.driving, carNear: runtime.carNear, seated: runtime.seated, gaming: runtime.gaming, boxing: boxing.active }));
     }, 120);
     return () => window.clearInterval(t);
   }, []);
@@ -77,7 +79,7 @@ export default function Hud() {
   const done = useProgress(s => s.missionsDone);
   const toasts = useToasts(s => s.items);
   const live = useLive();
-  const it = nearest && !live.gaming ? interactableById[nearest] : null;
+  const it = nearest && !live.gaming && !live.boxing ? interactableById[nearest] : null;
   const nextIdx = missions.findIndex(m => !done.includes(m.id));
   const shown = missions.slice(Math.max(0, nextIdx - 1), Math.max(0, nextIdx - 1) + 5);
 
@@ -112,6 +114,8 @@ export default function Hud() {
           <GoalCompass label={live.label} size={16} className="panel mt-2 flex items-center gap-2 px-3 py-1.5 text-xs sm:hidden" />
         ) : null}
       </div>
+
+      {live.boxing ? <BoxingHud /> : null}
 
       {live.gaming ? (
         <div className="panel pointer-events-auto absolute bottom-5 left-1/2 flex -translate-x-1/2 items-center gap-3 px-4 py-2 text-sm">

@@ -8,6 +8,7 @@ import { RigidBody, CapsuleCollider, useRapier, type RapierRigidBody } from '@re
 import type { Collider, KinematicCharacterController } from '@dimforge/rapier3d-compat';
 import CharacterModel from './CharacterGLB';
 import { runtime, SPAWN, HOME, GAIT } from './runtime';
+import { boxing, BOX_SPOT } from '../systems/boxing';
 import { touch } from './touch';
 import { useSession } from '../state/stores';
 
@@ -66,7 +67,7 @@ export default function Player() {
     const session = useSession.getState();
     const canMove = session.phase === 'playing' && !session.panel && runtime.inputEnabled;
 
-    if (visual.current) visual.current.visible = !runtime.driving;
+    if (visual.current) visual.current.visible = !runtime.driving && !boxing.active; // first person while boxing
 
     // in the car: the body parks above the car (no collisions) and follows it
     if (runtime.driving) {
@@ -79,6 +80,12 @@ export default function Player() {
       return;
     }
     // seated at the desk until the player stands up
+    if (boxing.active) {
+      b.setNextKinematicTranslation({ x: BOX_SPOT.x, y: 0.24 + FEET, z: BOX_SPOT.z });
+      runtime.position.set(BOX_SPOT.x, 0.24, BOX_SPOT.z);
+      runtime.facing = Math.PI; runtime.anim = 'idle'; runtime.grounded = true; runtime.speed = 0;
+      return;
+    }
     if (runtime.seated || runtime.gaming) {
       const seat = runtime.gaming ? HOME.bean : HOME.chair;
       b.setNextKinematicTranslation({ x: seat.x, y: 0.24 + FEET, z: seat.z });

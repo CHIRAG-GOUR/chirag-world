@@ -5,12 +5,14 @@ import * as THREE from 'three';
 import { useFrame, useThree } from '@react-three/fiber';
 import { useRapier } from '@react-three/rapier';
 import { runtime } from '../player/runtime';
+import { boxing, BOX_SPOT, BAG } from '../systems/boxing';
 import { touch } from '../player/touch';
 import { useSession, useSettings } from '../state/stores';
 
 const PITCH_MIN = -0.35, PITCH_MAX = 1.25;
 const HEAD = 1.62;
 
+const BOX_EYE = new THREE.Vector3(BOX_SPOT.x, 1.62, BOX_SPOT.z + 0.2), BOX_LOOK = new THREE.Vector3(BAG.x, BAG.hitY, BAG.z);
 const GAME_CAM = new THREE.Vector3(33.05, 1.8, 89.45), GAME_LOOK = new THREE.Vector3(36.8, 1.55, 90.05);
 
 export default function CameraRig() {
@@ -81,6 +83,14 @@ export default function CameraRig() {
     const dt = Math.min(rawDt, 1 / 20);
     const session = useSession.getState();
     if (session.phase === 'intro' || session.phase === 'loading') return; // intro owns the camera
+    if (boxing.active) {
+      // first person, eyes on the bag; a small kick on every landed punch
+      const c = frame.camera, sh = boxing.shake;
+      c.position.lerp(BOX_EYE, 1 - Math.exp(-8 * dt));
+      c.position.x += (Math.random() - 0.5) * sh; c.position.y += (Math.random() - 0.5) * sh;
+      c.lookAt(BOX_LOOK);
+      return;
+    }
     if (runtime.gaming) {
       // over Chirag's shoulder on the bean bag, the TV filling most of the view
       const c = frame.camera;

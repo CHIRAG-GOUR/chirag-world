@@ -37,6 +37,7 @@ export const interactables: Interactable[] = [
   { id: 'desk', label: 'get up from the desk', title: 'Desk', kind: 'action', position: [30, 0, 90.6], radius: 1.6, district: 'home' },
   { id: 'yard', label: '', title: 'Front yard', kind: 'zone', position: [30, 0, 74], radius: 4.5, district: 'home' },
   { id: 'mailbox', label: 'contact Chirag', title: 'Contact', kind: 'contact', position: [31.6, 0, 78.4], radius: 1.8, district: 'home' },
+  { id: 'boxing', label: 'box the bag', title: 'Boxing', kind: 'action', position: [33.8, 0, 85.7], radius: 1.2, district: 'home' },
   { id: 'arcade', label: 'play Chirag: The Game', title: 'Chirag: The Game', kind: 'game', position: [33.7, 0, 90.0], radius: 1.4, district: 'home' },
   { id: 'monument', label: 'meet the developer', title: 'Chirag Gour', kind: 'profile', position: [0, 0, -21], radius: 6, district: 'plaza' },
   { id: 'map-table', label: 'read the city map', title: 'City Map', kind: 'map', position: [17, 0, 8], radius: 4, district: 'plaza' },

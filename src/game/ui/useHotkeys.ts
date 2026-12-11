@@ -4,6 +4,7 @@ import { useEffect } from 'react';
 import { useProgress, useSession, useSettings, type CameraMode } from '../state/stores';
 import { interactableById } from '../data/interactables';
 import { runtime, HOME } from '../player/runtime';
+import { boxing, toggleBoxing } from '../systems/boxing';
 import { notify } from '../systems/notify';
 import * as THREE from 'three';
 
@@ -11,6 +12,7 @@ export function openInteractable(id: string) {
   const it = interactableById[id];
   if (!it || it.kind === 'zone') return;
   if (id === 'arcade') { toggleGaming(); return; }
+  if (id === 'boxing') { if (!boxing.active) useProgress.getState().markInteracted(id); toggleBoxing(); return; }
   if (it.kind === 'action') {
     if (id === 'desk' && runtime.seated) { runtime.seated = false; runtime.teleport = HOME.standUp.clone(); runtime.cameraDistance = 4.2; }
     useProgress.getState().markInteracted(id);
@@ -75,7 +77,8 @@ export function useHotkeys() {
           break;
         }
         case 'Escape':
-          if (runtime.gaming && !s.panel) toggleGaming();
+          if (boxing.active && !s.panel) toggleBoxing();
+          else if (runtime.gaming && !s.panel) toggleGaming();
           else if (s.panel) s.closePanel();
           else s.openPanel({ type: 'pause' });
           break;
