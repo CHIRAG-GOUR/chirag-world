@@ -79,13 +79,14 @@ export default function Player() {
       return;
     }
     // seated at the desk until the player stands up
-    if (runtime.seated) {
-      b.setNextKinematicTranslation({ x: HOME.chair.x, y: 0.24 + FEET, z: HOME.chair.z });
-      runtime.position.set(HOME.chair.x, 0.24, HOME.chair.z);
-      runtime.facing = 0;
+    if (runtime.seated || runtime.gaming) {
+      const seat = runtime.gaming ? HOME.bean : HOME.chair;
+      b.setNextKinematicTranslation({ x: seat.x, y: 0.24 + FEET, z: seat.z });
+      runtime.position.set(seat.x, 0.24, seat.z);
+      runtime.facing = runtime.gaming ? Math.PI / 2 : 0;
       runtime.anim = 'sit';
       runtime.grounded = true;
-      if (visual.current) visual.current.rotation.y = 0;
+      if (visual.current) visual.current.rotation.y = runtime.facing;
       return;
     }
 

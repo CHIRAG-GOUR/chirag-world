@@ -10,6 +10,7 @@ import * as THREE from 'three';
 export function openInteractable(id: string) {
   const it = interactableById[id];
   if (!it || it.kind === 'zone') return;
+  if (id === 'arcade') { toggleGaming(); return; }
   if (it.kind === 'action') {
     if (id === 'desk' && runtime.seated) { runtime.seated = false; runtime.teleport = HOME.standUp.clone(); runtime.cameraDistance = 4.2; }
     useProgress.getState().markInteracted(id);
@@ -17,6 +18,15 @@ export function openInteractable(id: string) {
   }
   useSession.getState().openPanel({ type: 'interactable', id });
   useProgress.getState().markInteracted(id);
+}
+
+/** Sit on the bean bag and play on the TV, or stand back up. Touch screens get the full-screen panel instead. */
+export function toggleGaming() {
+  if (runtime.gaming) { runtime.gaming = false; runtime.teleport = HOME.beanStand.clone(); return; }
+  useProgress.getState().markInteracted('arcade');
+  if (matchMedia('(pointer: coarse)').matches) { useSession.getState().openPanel({ type: 'interactable', id: 'arcade' }); return; }
+  if (document.pointerLockElement) document.exitPointerLock();
+  runtime.gaming = true;
 }
 
 const CAMERA_CYCLE: CameraMode[] = ['third', 'cinematic'];
@@ -65,7 +75,8 @@ export function useHotkeys() {
           break;
         }
         case 'Escape':
-          if (s.panel) s.closePanel();
+          if (runtime.gaming && !s.panel) toggleGaming();
+          else if (s.panel) s.closePanel();
           else s.openPanel({ type: 'pause' });
           break;
       }

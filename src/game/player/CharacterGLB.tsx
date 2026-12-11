@@ -60,6 +60,11 @@ export default function CharacterGLB() {
   const { scene, animations } = useGLTF(CHARACTER_URL);
   const root = useRef<THREE.Group>(null);
 
+  // expose the hand bones so held props (the game controller) can follow the clips
+  useEffect(() => {
+    runtime.hands = ['hand_l', 'hand_r'].map(n => scene.getObjectByName(n)).filter((h): h is THREE.Object3D => !!h);
+  }, [scene]);
+
   const rig = useMemo(() => {
     scene.traverse((o) => {
       const mesh = o as THREE.SkinnedMesh;
@@ -235,7 +240,7 @@ export default function CharacterGLB() {
     }
 
     // seat height (sit pose keeps the pelvis at standing height)
-    s.lift += ((runtime.seated ? SEAT_DROP : 0) - s.lift) * Math.min(1, 10 * dt);
+    s.lift += ((runtime.seated || runtime.gaming ? SEAT_DROP : 0) - s.lift) * Math.min(1, 10 * dt);
     if (root.current) root.current.position.y = s.lift;
   });
 

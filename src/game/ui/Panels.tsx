@@ -4,7 +4,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { X, FolderGit2, GraduationCap, Briefcase, MapPinned, Flag, Info, Settings2, Play, RotateCcw, Compass, CheckCircle2, Circle, ArrowUpRight } from 'lucide-react';
 import { useProgress, useSession, useSettings, type CameraMode } from '../state/stores';
-import { interactableById } from '../data/interactables';
+import { interactableById, GAME_URL } from '../data/interactables';
 import { districtById, districts, missions, qualities, type DistrictId, type QualityId } from '../data/world';
 import { career, profile, projects, skills } from '../data/portfolio';
 import { MapSvg, MapLegend } from './CityMap';
@@ -28,7 +28,6 @@ function Shell({ title, icon, children, wide = false }: { title: string; icon: R
   );
 }
 
-const GAME_URL = 'https://chirag-gour.github.io/CHIRAG-GOUR/'; // Chirag's GitHub arcade (GitHub Pages allows embedding)
 
 function GameContent() {
   return (

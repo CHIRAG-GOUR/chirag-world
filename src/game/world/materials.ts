@@ -68,7 +68,7 @@ const sidewalkMap = () => canvasTex(256, (g, s) => {
 });
 
 const grassMap = () => canvasTex(512, (g, s) => {
-  g.fillStyle = '#6b8a3e'; g.fillRect(0, 0, s, s);
+  g.fillStyle = '#5f9a34'; g.fillRect(0, 0, s, s);
   for (let i = 0; i < 9000; i++) {
     const l = 30 + Math.random() * 30;
     g.fillStyle = `hsla(${78 + Math.random() * 20},${35 + Math.random() * 20}%,${l}%,0.5)`;
@@ -168,16 +168,16 @@ function build() {
     bronze: new THREE.MeshStandardMaterial({ color: '#8a6a3f', roughness: 0.35, metalness: 0.85 }),
     metal: new THREE.MeshStandardMaterial({ color: '#3d4144', roughness: 0.45, metalness: 0.8 }),
     wood: new THREE.MeshStandardMaterial({ color: '#8b5e3c', roughness: 0.65 }),
-    water: new THREE.MeshStandardMaterial({ color: '#2f5560', roughness: 0.06, metalness: 0.2, envMapIntensity: 1.4 }),
+    water: new THREE.MeshStandardMaterial({ color: '#2a7a8c', roughness: 0.06, metalness: 0.2, envMapIntensity: 1.4 }),
     paint: new THREE.MeshStandardMaterial({ color: '#efe9dc', roughness: 0.6 }),
     // surface decals (road paint, inlays): pulled toward the camera in depth so they never z-fight
     paintDecal: decal(new THREE.MeshStandardMaterial({ color: '#efe9dc', roughness: 0.6 })),
     stoneDecal: decal(new THREE.MeshStandardMaterial({ color: '#6f675d', roughness: 0.7 })),
     bronzeDecal: decal(new THREE.MeshStandardMaterial({ color: '#8a6a3f', roughness: 0.35, metalness: 0.85 })),
     lampGlow: new THREE.MeshStandardMaterial({ color: '#fff1d0', emissive: '#ffd89a', emissiveIntensity: 1.2 }),
-    leafA: new THREE.MeshStandardMaterial({ color: '#5d7a35', roughness: 0.9, flatShading: true }),
-    leafB: new THREE.MeshStandardMaterial({ color: '#7a8f3e', roughness: 0.9, flatShading: true }),
-    leafC: new THREE.MeshStandardMaterial({ color: '#4c6b3a', roughness: 0.9, flatShading: true }),
+    leafA: new THREE.MeshStandardMaterial({ color: '#4f8a2c', roughness: 0.9, flatShading: true }),
+    leafB: new THREE.MeshStandardMaterial({ color: '#79a83a', roughness: 0.9, flatShading: true }),
+    leafC: new THREE.MeshStandardMaterial({ color: '#3d7a3a', roughness: 0.9, flatShading: true }),
     bark: new THREE.MeshStandardMaterial({ color: '#5b4636', roughness: 0.95 }),
   };
 }

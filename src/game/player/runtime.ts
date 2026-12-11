@@ -12,6 +12,8 @@ export const HOME = {
   standUp: new THREE.Vector3(30, 1.3, 88.6),
   door: new THREE.Vector3(30.1, 0, 80),
   carSpot: new THREE.Vector3(22, 0, 63.4),
+  bean: new THREE.Vector3(33.7, 0, 90), // bean bag in front of the game TV, facing +X
+  beanStand: new THREE.Vector3(32.8, 1.3, 89.2),
 };
 
 export const runtime = {
@@ -27,6 +29,8 @@ export const runtime = {
   turningInPlace: 0, // -1 / +1 while pivoting on the spot, 0 otherwise
   walkMode: false, // CapsLock on: run by default (Shift then walks)
   seated: true, // the day starts at the desk
+  gaming: false, // sitting on the bean bag, playing on the TV
+  hands: [] as THREE.Object3D[], // [left, right] hand bones of the character (props can follow them)
   cameraYaw: Math.PI * 0.82, // behind-left of the chair, looking at the desk
   cameraPitch: 0.28,
   cameraDistance: 3.4,

@@ -11,6 +11,7 @@ import { FONT_UI } from './Plaza';
 import DeskSetup from './DeskSetup';
 import RoomProps from './RoomProps';
 import { Figure } from './Figures';
+import GameCorner from './GameCorner';
 
 // house shell (world coords)
 const X0 = 23, X1 = 37, Z0 = 80, Z1 = 92, H = 3.6, T = 0.3;
@@ -47,18 +48,6 @@ function Posters() {
 }
 
 /** Wall TV running Chirag: The Game (his GitHub arcade); the 'arcade' interactable opens it playable. */
-export const ARCADE = { x: X1 - 0.2, y: 2.0, z: 90.0 };
-function ArcadeTv() {
-  const map = useTexture('/posters/chirag-the-game.jpg', (t) => { t.colorSpace = THREE.SRGBColorSpace; });
-  return (
-    <group position={[ARCADE.x, ARCADE.y, ARCADE.z]} rotation-y={-Math.PI / 2}>
-      <RoundedBox args={[1.86, 1.08, 0.07]} radius={0.02} position={[0, 0, -0.02]}><meshStandardMaterial color="#111214" roughness={0.3} metalness={0.4} /></RoundedBox>
-      <mesh position={[0, 0, 0.018]}><planeGeometry args={[1.76, 0.99]} /><meshBasicMaterial map={map} toneMapped={false} /></mesh>
-      <Text font={FONT_UI} fontSize={0.07} color="#e8d98a" position={[0, -0.62, 0.02]} anchorX="center" letterSpacing={0.16}>PRESS E TO PLAY</Text>
-    </group>
-  );
-}
-
 /** Three-seat sofa facing +z in its own frame, plus pillows. */
 function Sofa({ fabric, cushion }: { fabric: THREE.Material; cushion: THREE.Material }) {
   const leg = <meshStandardMaterial color="#2a1d14" roughness={0.6} />;
@@ -279,7 +268,7 @@ export default function Home() {
       <RoomProps />
 
       {/* posters: own Suspense so the city never waits on them */}
-      <Suspense fallback={null}><Posters /><ArcadeTv /></Suspense>
+      <Suspense fallback={null}><Posters /><GameCorner /></Suspense>
 
       {/* lit display shelves with anime figurines on the east wall */}
       <mesh position={[E - 0.012, 1.5, 87.6]} rotation-y={-Math.PI / 2}><planeGeometry args={[2.6, 1.25]} /><meshStandardMaterial color="#141416" roughness={0.8} /></mesh>
@@ -311,7 +300,7 @@ export default function Home() {
         <mesh position={[0, 0.62, 0]}><cylinderGeometry args={[0.02, 0.06, 0.24, 10]} /><meshStandardMaterial color="#c9a227" metalness={0.7} roughness={0.3} /></mesh>
         <mesh position={[0, 0.84, 0]}><cylinderGeometry args={[0.11, 0.17, 0.22, 20, 1, true]} /><meshStandardMaterial color="#fff3d6" emissive="#ffd9a0" emissiveIntensity={1.2} side={THREE.DoubleSide} /></mesh>
       </group>
-      <group position={[35.8, 0.24, 90.9]}>
+      <group position={[36.4, 0.24, 91.55]}>
         <mesh position={[0, 0.25, 0]}><cylinderGeometry args={[0.22, 0.18, 0.5, 16]} /><meshStandardMaterial color="#e7dfd2" /></mesh>
         {Array.from({ length: 7 }, (_, i) => (
           <mesh key={i} position={[Math.cos(i) * 0.12, 0.85, Math.sin(i) * 0.12]} rotation={[Math.cos(i) * 0.5, 0, Math.sin(i) * 0.5]}>

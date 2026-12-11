@@ -5,14 +5,14 @@ import { useEffect, useRef } from 'react';
 import * as THREE from 'three';
 import { useFrame, useThree } from '@react-three/fiber';
 import { Sky, Environment, Lightformer } from '@react-three/drei';
-import { EffectComposer, N8AO, SMAA, Bloom, ToneMapping, Vignette } from '@react-three/postprocessing';
+import { EffectComposer, N8AO, SMAA, Bloom, ToneMapping, Vignette, HueSaturation, BrightnessContrast } from '@react-three/postprocessing';
 import { ToneMappingMode } from 'postprocessing';
 import { runtime } from '../player/runtime';
 import { useSettings } from '../state/stores';
 import { qualities } from '../data/world';
 
-export const SUN_DIR = new THREE.Vector3(-0.55, 0.42, -0.72).normalize(); // low sun from the north-west
-const FOG = '#d9d3c7';
+export const SUN_DIR = new THREE.Vector3(-0.5, 0.62, -0.6).normalize(); // bright afternoon sun from the north-west
+const FOG = '#cfe2f0'; // clear sky-blue haze, far away only
 
 export function Lighting() {
   const q = qualities[useSettings(s => s.quality)];
@@ -21,7 +21,7 @@ export function Lighting() {
 
   useEffect(() => {
     const { scene, camera } = get();
-    scene.fog = new THREE.Fog(FOG, q.drawDistance * 0.45, q.drawDistance * 1.05);
+    scene.fog = new THREE.Fog(FOG, q.drawDistance * 0.7, q.drawDistance * 1.25);
     scene.background = new THREE.Color(FOG);
     (camera as THREE.PerspectiveCamera).far = q.drawDistance + 200;
     camera.updateProjectionMatrix();
@@ -63,12 +63,12 @@ export function Lighting() {
 
   return (
     <>
-      <Sky distance={4500} sunPosition={SUN_DIR.toArray()} turbidity={5.5} rayleigh={1.3} mieCoefficient={0.006} mieDirectionalG={0.85} />
-      <hemisphereLight args={['#fff1dc', '#5a5045', 0.35]} />
+      <Sky distance={4500} sunPosition={SUN_DIR.toArray()} turbidity={2.4} rayleigh={1.9} mieCoefficient={0.004} mieDirectionalG={0.85} />
+      <hemisphereLight args={['#d6ecff', '#6e5a40', 0.6]} />
       <directionalLight
         ref={sun}
-        color="#ffe2b8"
-        intensity={3.6}
+        color="#fff0d6"
+        intensity={4.2}
         castShadow
         shadow-bias={-0.00025}
         shadow-normalBias={0.04}
@@ -80,7 +80,7 @@ export function Lighting() {
         shadow-camera-far={320}
       />
       {/* reflection environment: soft sky dome + warm sun card, rendered once */}
-      <Environment resolution={256} frames={1} environmentIntensity={0.42}>
+      <Environment resolution={256} frames={1} environmentIntensity={0.55}>
         <mesh scale={100}>
           <sphereGeometry args={[1, 32, 16]} />
           <meshBasicMaterial side={THREE.BackSide} color="#bcd3e0" />
@@ -103,7 +103,10 @@ export function PostFX() {
       ) : <></>}
       {q.bloom ? <Bloom intensity={0.22} luminanceThreshold={1.1} luminanceSmoothing={0.2} mipmapBlur /> : <></>}
       <ToneMapping mode={ToneMappingMode.ACES_FILMIC} />
-      <Vignette offset={0.3} darkness={0.35} />
+      {/* ACES flattens colour: win back saturation and a little punch */}
+      <HueSaturation saturation={0.22} />
+      <BrightnessContrast brightness={-0.02} contrast={0.12} />
+      <Vignette offset={0.35} darkness={0.22} />
       {q.smaa ? <SMAA /> : <></>}
     </EffectComposer>
   );

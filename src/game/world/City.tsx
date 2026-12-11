@@ -12,10 +12,10 @@ import { qualities } from '../data/world';
 import Streets, { Instanced, type Xf } from './Streets';
 
 const TINTS: Record<FacadeStyle, string[]> = {
-  stone: ['#ffffff', '#f3ece0', '#e9e1d2', '#fbf4e8', '#ddd3c2', '#efe6d8'],
-  brick: ['#ffffff', '#e8d5cc', '#d9c2b6', '#f2e2d6', '#c9b3a6', '#e0cfc0'],
-  concrete: ['#ffffff', '#eceeee', '#dfe2e3', '#f4f1ea', '#d6d9da', '#e8e4dc'],
-  glass: ['#ffffff', '#dfeaf0', '#e9eef0', '#d8e6e2', '#efe7dc', '#dde3ea'],
+  stone: ['#ffffff', '#ffe9c7', '#f6d2a8', '#ffe0d0', '#e3efd8', '#fff1c2'],
+  brick: ['#ffffff', '#ffd2bf', '#f2b9a0', '#ffe4d1', '#e8a98f', '#f7cdb4'],
+  concrete: ['#ffffff', '#e3f0ff', '#d9ecf2', '#fff3dd', '#e6f4e6', '#f3e6ff'],
+  glass: ['#ffffff', '#cfe6ff', '#d6f2f0', '#c9ddff', '#e0f0ff', '#d2eef8'],
 };
 const SIGN_COLORS = ['#1f4e5f', '#b23a2f', '#2f5d3a', '#d9a62e', '#2b2b2e', '#7a3e6b', '#e8e4da', '#c75b2a', '#30507a'].map(c => new THREE.Color(c));
 const AWNING_COLORS = ['#7a2e2a', '#2c4f3c', '#2b3f5c', '#8a6b3a', '#3a3a3c', '#a5442f'].map(c => new THREE.Color(c));
