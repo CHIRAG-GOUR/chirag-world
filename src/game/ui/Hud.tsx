@@ -2,7 +2,8 @@
 // Minimal HUD: to-do list (top-left), compass to the next goal (top-centre),
 // progress + minimap (top-right), prompts + speedometer (bottom), toasts.
 import { useEffect, useRef, useState } from 'react';
-import { MapPin, Compass, Landmark, Flag, Map as MapIcon, Pause, CheckCircle2, Circle, Navigation, Car } from 'lucide-react';
+import { MapPin, Compass, Landmark, Flag, Map as MapIcon, Pause, CheckCircle2, Circle, Navigation, Car, Mail, FileDown } from 'lucide-react';
+import { profile } from '../data/portfolio';
 import { useProgress, useSession, useSettings } from '../state/stores';
 import { districtById, districts, missions } from '../data/world';
 import { interactableById, interactables } from '../data/interactables';
@@ -128,6 +129,8 @@ export default function Hud() {
       {/* top-right: real progress + minimap */}
       <div className="absolute right-3 top-3 flex flex-col items-end gap-2 sm:right-4 sm:top-4">
         <div className="panel pointer-events-auto flex items-center gap-1 p-1">
+          <button className="flex items-center gap-1.5 rounded-lg bg-ink px-2.5 py-2 text-xs font-semibold text-paper hover:bg-ink/85" onClick={() => open({ type: 'interactable', id: 'mailbox' })} aria-label="Contact Chirag"><Mail size={16} /><span className="max-sm:hidden">Contact</span></button>
+          <a className="rounded-lg p-2 hover:bg-paper-2" href={profile.resume} download="Chirag-Gour-Resume.pdf" aria-label="Download résumé (PDF)" title="Download résumé (PDF)"><FileDown size={18} /></a>
           <button className="rounded-lg p-2 hover:bg-paper-2" onClick={() => open({ type: 'map' })} aria-label="City map (Tab)"><MapIcon size={18} /></button>
           <button className="rounded-lg p-2 hover:bg-paper-2" onClick={() => open({ type: 'pause' })} aria-label="Pause (Esc)"><Pause size={18} /></button>
         </div>

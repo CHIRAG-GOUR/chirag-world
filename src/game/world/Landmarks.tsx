@@ -106,6 +106,7 @@ function MuseumExhibit({ e }: { e: Exhibit }) {
         </group>
       </Suspense>
       {p.live && p.embed !== false ? <Text font={FONT_UI} fontSize={0.2} color="#f2c14e" position={[0, 0.72, -0.33]} anchorX="center" anchorY="middle" letterSpacing={0.08}>PRESS E TO USE IT</Text> : null}
+      {p.impact ? <Text font={FONT_UI} fontSize={0.34} color="#f2c14e" position={[0, 7.25, -0.5]} anchorX="center" anchorY="middle" maxWidth={9} outlineWidth={0.02} outlineColor="#1c1d20">{p.impact.map(i => `${i.value} ${i.label}`).join('   ·   ')}</Text> : null}
       <Text font={FONT_UI} fontSize={0.42} color="#f6f3ec" position={[0, 1.55, -0.33]} anchorX="center" anchorY="middle" maxWidth={8.4}>{p.name}</Text>
       <Text font={FONT_UI} fontSize={0.2} color="#cfc8ba" position={[0, 1.05, -0.33]} anchorX="center" anchorY="middle" maxWidth={8.4}>{p.tagline}</Text>
       <RigidBody type="fixed" colliders={false}><CuboidCollider args={[4.7, 3.4, 1.6]} position={[0, 3.4, -0.2]} /></RigidBody>

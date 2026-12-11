@@ -1,10 +1,11 @@
 'use client';
 // Recruiter tour (the intro story lives in Intro.tsx).
 import { useState } from 'react';
-import { FolderGit2, ArrowUpRight, X, ChevronLeft, ChevronRight, Settings2 } from 'lucide-react';
+import { ArrowUpRight, X, ChevronLeft, ChevronRight, Settings2 } from 'lucide-react';
 import { useSession, useSettings } from '../state/stores';
 import { profile, projects, skills, career } from '../data/portfolio';
 import { runtime } from '../player/runtime';
+import { ContactContent, ImpactRow } from './Contact';
 
 const TABS = ['Profile', 'Projects', 'Skills', 'Experience', 'Contact'] as const;
 
@@ -42,6 +43,7 @@ export function RecruiterTour() {
                 <li key={p.id} className="rounded-xl border border-line p-3">
                   <div className="flex items-baseline justify-between gap-2"><b>{p.name}</b><span className="chip capitalize">{p.kind}</span></div>
                   <p className="mt-1 text-sm">{p.tagline}</p>
+                  {p.impact ? <div className="mt-2"><ImpactRow items={p.impact} /></div> : null}
                   <div className="mt-2 flex flex-wrap gap-1">{p.stack.slice(0, 6).map(s => <span key={s} className="chip">{s}</span>)}</div>
                   <div className="mt-2 flex gap-3 text-sm">
                     {p.live ? <a className="inline-flex items-center gap-1 text-accent hover:underline" href={p.live} target="_blank" rel="noopener noreferrer">Live <ArrowUpRight size={13} /></a> : null}
@@ -74,8 +76,7 @@ export function RecruiterTour() {
           )}
           {tab === 4 && (
             <div className="space-y-3">
-              <a className="btn" href={profile.github} target="_blank" rel="noopener noreferrer"><FolderGit2 size={16} /> github.com/CHIRAG-GOUR <ArrowUpRight size={14} /></a>
-              <p className="text-sm text-ink-2">More contact options will appear here once Chirag chooses which to publish.</p>
+              <ContactContent />
             </div>
           )}
         </div>

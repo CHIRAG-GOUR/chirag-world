@@ -8,6 +8,7 @@ import { useSession, useSettings } from '../state/stores';
 import { profile, projects, career } from '../data/portfolio';
 import { districts } from '../data/world';
 import { runtime } from '../player/runtime';
+import { ContactLinks, ImpactRow } from './Contact';
 import { CHAPTERS, STARTS, TOTAL, FEATURED, irisAt, locate } from '../systems/introPath';
 
 const clamp01 = (t: number) => Math.min(1, Math.max(0, t));
@@ -216,6 +217,7 @@ function Story() {
                 <Kicker n="04">The work · {k + 1} / {FEATURED.length}</Kicker>
                 <h2 className="mt-3 font-serif text-[2.6rem] leading-[1.02] md:text-6xl [@media(max-height:500px)]:text-4xl"><Kinetic text={p.name} /></h2>
                 <p className="mt-3 text-lg leading-snug text-ink-2 [@media(max-height:500px)]:mt-1 [@media(max-height:500px)]:text-base" style={rise(2)}>{p.tagline}</p>
+                {p.impact ? <div className="mt-4 [@media(max-height:500px)]:hidden" style={rise(2.6)}><ImpactRow items={p.impact} /></div> : null}
                 <ul className="mt-4 space-y-1 text-[15px] max-md:hidden [@media(max-height:500px)]:hidden">
                   {p.features.slice(0, 2).map((f, i) => <li key={f} className="flex gap-2" style={rise(3 + i * 0.6)}><span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-accent" />{f}</li>)}
                 </ul>
@@ -240,7 +242,8 @@ function Story() {
               <button className="btn btn-primary px-5 py-3 text-base" onClick={() => begin('explorer')}><Compass size={18} /> Explore the city</button>
               <button className="btn px-5 py-3 text-base" onClick={() => begin('recruiter')}><Briefcase size={18} /> Recruiter tour (2 min)</button>
             </div>
-            <div className="pointer-events-auto mt-4 flex flex-wrap gap-x-5 gap-y-2 text-sm text-ink-2" style={rise(4)}>
+            <div className="pointer-events-auto mt-4 [@media(max-height:500px)]:hidden" style={rise(4)}><ContactLinks primary={false} /></div>
+            <div className="pointer-events-auto mt-4 flex flex-wrap gap-x-5 gap-y-2 text-sm text-ink-2" style={rise(5)}>
               <label className="flex items-center gap-2">
                 <input type="checkbox" className="h-4 w-4 accent-[#c2410c]" checked={reduced} onChange={e => useSettings.getState().set({ reducedMotion: e.target.checked })} /> Reduce motion
               </label>

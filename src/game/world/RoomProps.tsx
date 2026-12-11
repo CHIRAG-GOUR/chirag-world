@@ -3,7 +3,8 @@
 // a red heavy bag hanging from the ceiling with red gloves hung beside it (boxing activity comes later).
 import { useMemo } from 'react';
 import * as THREE from 'three';
-import { RoundedBox } from '@react-three/drei';
+import { RoundedBox, Text } from '@react-three/drei';
+import { FONT_UI } from './Plaza';
 import { CuboidCollider, RigidBody } from '@react-three/rapier';
 
 const FLOOR = 0.24, CEILING = 3.6;
@@ -127,9 +128,23 @@ function BoxingGlove({ position, ry, flip = 1 }: { position: [number, number, nu
   );
 }
 
+/** Red mailbox outside the front door: press E to get in touch. */
+function Mailbox() {
+  return (
+    <group position={[31.6, 0, 78.9]}>
+      <mesh position={[0, 0.5, 0]} castShadow><boxGeometry args={[0.08, 1, 0.08]} /><meshStandardMaterial color="#2a2522" roughness={0.6} /></mesh>
+      <mesh position={[0, 1.12, 0]} rotation-z={Math.PI / 2} castShadow><cylinderGeometry args={[0.17, 0.17, 0.5, 20, 1, false, 0, Math.PI]} /><meshStandardMaterial color="#c0392b" roughness={0.45} side={THREE.DoubleSide} /></mesh>
+      <mesh position={[0, 1.02, 0]} castShadow><boxGeometry args={[0.5, 0.2, 0.34]} /><meshStandardMaterial color="#c0392b" roughness={0.45} /></mesh>
+      <mesh position={[0.18, 1.22, 0.18]}><boxGeometry args={[0.03, 0.22, 0.05]} /><meshStandardMaterial color="#f2c14e" metalness={0.5} roughness={0.3} /></mesh>
+      <Text font={FONT_UI} fontSize={0.07} color="#f6f3ec" position={[0, 1.04, -0.172]} rotation-y={Math.PI} anchorX="center" anchorY="middle" letterSpacing={0.12}>CONTACT · PRESS E</Text>
+    </group>
+  );
+}
+
 export default function RoomProps() {
   return (
     <group>
+      <Mailbox />
       <CricketBat />
       <CricketBall position={[31.45, FLOOR + 0.036, 90.78]} />
       <KitBag />

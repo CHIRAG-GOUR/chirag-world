@@ -2,7 +2,8 @@
 /* eslint-disable @next/next/no-img-element -- in-game panels show fixed captures; next/image adds nothing here */
 // Modal panels: interactable content, full map, pause + settings.
 import { useEffect, useRef, useState } from 'react';
-import { X, FolderGit2, GraduationCap, Briefcase, MapPinned, Flag, Info, Settings2, Play, RotateCcw, Compass, CheckCircle2, Circle, ArrowUpRight } from 'lucide-react';
+import { X, FolderGit2, GraduationCap, Briefcase, MapPinned, Flag, Info, Settings2, Play, RotateCcw, Compass, CheckCircle2, Circle, ArrowUpRight, Mail } from 'lucide-react';
+import { ContactContent, ContactLinks, ImpactRow } from './Contact';
 import { useProgress, useSession, useSettings, type CameraMode } from '../state/stores';
 import { interactableById, GAME_URL } from '../data/interactables';
 import { districtById, districts, missions, qualities, type DistrictId, type QualityId } from '../data/world';
@@ -51,6 +52,7 @@ function ProfileContent() {
         <h3 className="font-serif text-4xl leading-tight">{profile.name}</h3>
         <p className="mt-1 text-sm text-ink-2">{profile.roles.join(' · ')}</p>
         <p className="mt-3 text-[15px] leading-relaxed">{profile.headline}</p>
+        <div className="mt-4"><ContactLinks /></div>
       </div>
       <div className="flex items-start gap-3 rounded-xl bg-paper-2 p-3">
         <GraduationCap size={18} className="mt-0.5 text-olive" />
@@ -83,6 +85,7 @@ function ProjectContent({ id }: { id: string }) {
       <div>
         <div className="flex flex-wrap items-baseline justify-between gap-2"><h3 className="font-serif text-3xl leading-tight">{p.name}</h3><span className="chip capitalize">{p.kind}</span></div>
         <p className="mt-1 text-ink-2">{p.tagline}</p>
+        {p.impact ? <div className="mt-3"><ImpactRow items={p.impact} /></div> : null}
       </div>
       {usable ? (
         <div className="flex gap-2" role="tablist" aria-label="Project view">
@@ -314,7 +317,7 @@ export default function Panels() {
   }
   const it = interactableById[panel.id];
   if (!it) return null;
-  const body = it.kind === 'project' ? <ProjectContent id={it.ref!} /> : it.kind === 'skill' ? <SkillContent id={it.ref!} /> : it.kind === 'career' ? <CareerContent id={it.ref!} /> : it.kind === 'link' ? <LinkContent /> : it.kind === 'game' ? <GameContent /> : it.kind === 'profile' ? <ProfileContent /> : it.kind === 'missions' ? <MissionsContent /> : it.kind === 'about' ? <AboutContent /> : it.kind === 'map' ? <MapContent /> : <DistrictContent id={it.ref as DistrictId} />;
-  const icon = it.kind === 'game' ? <Play size={16} /> : it.kind === 'profile' ? <Briefcase size={16} /> : it.kind === 'missions' ? <Flag size={16} /> : it.kind === 'map' ? <MapPinned size={16} /> : <Info size={16} />;
+  const body = it.kind === 'project' ? <ProjectContent id={it.ref!} /> : it.kind === 'skill' ? <SkillContent id={it.ref!} /> : it.kind === 'career' ? <CareerContent id={it.ref!} /> : it.kind === 'link' ? <LinkContent /> : it.kind === 'game' ? <GameContent /> : it.kind === 'contact' ? <ContactContent /> : it.kind === 'profile' ? <ProfileContent /> : it.kind === 'missions' ? <MissionsContent /> : it.kind === 'about' ? <AboutContent /> : it.kind === 'map' ? <MapContent /> : <DistrictContent id={it.ref as DistrictId} />;
+  const icon = it.kind === 'game' ? <Play size={16} /> : it.kind === 'contact' ? <Mail size={16} /> : it.kind === 'profile' ? <Briefcase size={16} /> : it.kind === 'missions' ? <Flag size={16} /> : it.kind === 'map' ? <MapPinned size={16} /> : <Info size={16} />;
   return <Shell title={it.title} icon={icon} wide={it.kind === 'game' || it.kind === 'project' ? 'xl' : it.kind === 'map'}>{body}</Shell>;
 }

@@ -6,7 +6,10 @@ export const profile = {
   roles: ['Full-Stack Product Engineer', 'Product Associate', 'Developer', 'Product Builder', 'Interactive Experience Creator'],
   headline: 'I build interactive learning products, dashboards and 3D web experiences.',
   github: 'https://github.com/CHIRAG-GOUR',
-  // Email / LinkedIn intentionally absent until the owner approves publishing them.
+  // Contact + résumé published with the owner's approval (Dec 2026).
+  email: 'gourchirag101@gmail.com',
+  linkedin: 'https://www.linkedin.com/in/chirag-gour/',
+  resume: '/chirag-gour-resume.pdf',
   education: {
     degree: 'B.Tech, Computer Science Engineering',
     school: 'Mohanlal Sukhadia University, Udaipur',
@@ -92,7 +95,10 @@ export type Project = {
   embed?: false; // never frame the live site inside the city (e.g. it shows private records)
   notes?: string; // honest caveats (AI-assisted, README boilerplate, …)
   media?: Media[]; // real captures from the live product / repository (public/projects/<id>/)
+  impact?: Impact[]; // results stated on the owner's résumé, nothing else
 };
+
+export type Impact = { value: string; label: string };
 
 /** Real project media only: live-site captures, repository assets, the project's own videos. */
 export type Media = { kind: 'image' | 'video'; src: string; caption: string; poster?: string; portrait?: boolean };
@@ -150,6 +156,7 @@ export const projects: Project[] = [
     live: 'https://zeeprep01.web.app/',
     store: 'https://play.google.com/store/apps/details?id=com.skillizee.zeeprep',
     media: [demo('zeeprep', 'Live: ZeePrep on the web'), { kind: 'image', src: '/projects/zeeprep/icon.webp', caption: 'App launcher icon (from the repository)' }],
+    impact: [{ value: 'Play Store', label: 'shipped production LMS' }],
   },
   {
     id: 'skippi',
@@ -195,6 +202,7 @@ export const projects: Project[] = [
       shot('eat-better', 2, 'Live: meet the company'),
       shot('eat-better', 3, 'Live: business-model notes'),
     ],
+    impact: [{ value: '1,000+', label: 'students across the 4 internship platforms' }, { value: '60 FPS', label: '3D on low-spec school PCs' }],
   },
   {
     id: 'salty',
@@ -213,6 +221,7 @@ export const projects: Project[] = [
       { kind: 'image', src: '/projects/salty/chapter-art.webp', caption: 'Chapter art (from the repository)' },
     ],
     live: 'https://salty-internship-2026.vercel.app/1.1',
+    impact: [{ value: '1,000+', label: 'students across the 4 internship platforms' }],
   },
   {
     id: 'physics',
@@ -284,6 +293,7 @@ export const projects: Project[] = [
     features: ['AES-256-GCM envelope encryption (Cloud KMS)', 'HMAC-hashed project tokens', 'RBAC + 2FA approval dashboard', 'Canary tokens and email alerts', 'Load-tested at ~1.5k requests/s per gateway process'],
     stack: ['TypeScript', 'Node.js', 'Next.js', 'PostgreSQL', 'Cloud Run', 'Cloud KMS'],
     notes: 'Internal security tool: no public deployment.',
+    impact: [{ value: '~1.5k', label: 'requests/s per gateway process (load-tested)' }, { value: 'AES-256', label: 'GCM envelope-encrypted keys' }],
   },
   {
     id: 'chronos',
@@ -296,6 +306,7 @@ export const projects: Project[] = [
     stack: ['React', 'Python', 'Neon PostgreSQL', 'Firestore'],
     live: 'https://time-table-tool-ccws.vercel.app/',
     media: [demo('chronos', 'Live: Chronos')],
+    impact: [{ value: '<2 s', label: 'to resolve a full school timetable' }],
   },
   {
     id: 'lessonforge',
@@ -308,6 +319,7 @@ export const projects: Project[] = [
     stack: ['Next.js', 'Gemini API', 'Firebase', 'Tailwind'],
     live: 'https://lesson-forge-ai.vercel.app/',
     media: [demo('lessonforge', 'Live: LessonForge AI')],
+    impact: [{ value: '70%', label: 'less lesson + assessment prep time' }, { value: '11', label: 'AI tools' }],
   },
   {
     id: 'student-dashboard',
@@ -321,6 +333,7 @@ export const projects: Project[] = [
     live: 'https://student-data-dashboard-seven.vercel.app/',
     embed: false,
     notes: 'Holds real student records, so the city links out instead of showing it.',
+    impact: [{ value: '10,000+', label: 'student records, in real time' }],
   },
   {
     id: 'voice-bridge',
@@ -334,6 +347,7 @@ export const projects: Project[] = [
     live: 'https://voice-bridge-ideathon.web.app/',
     media: [demo('voice-bridge', 'Live: what the gloves do')],
     store: 'https://play.google.com/store/apps/details?id=com.skillizee.voicebridge',
+    impact: [{ value: '<15 ms', label: 'glove-to-glove latency (50 Hz ESP-NOW)' }, { value: 'Play Store', label: 'companion Android app' }],
   },
   {
     id: 'ar-gesture',
@@ -345,6 +359,7 @@ export const projects: Project[] = [
     features: ['MediaPipe hand tracking at 60 FPS', 'Runs in the browser from the camera'],
     stack: ['MediaPipe', 'JavaScript'],
     live: 'https://a-rgesturecontrol.vercel.app/',
+    impact: [{ value: '60 FPS', label: 'MediaPipe hand tracking' }],
   },
   {
     id: 'architecture',
@@ -357,6 +372,7 @@ export const projects: Project[] = [
     stack: ['React Three Fiber', 'Three.js'],
     live: 'https://architectureinternship.vercel.app/overview',
     media: [demo('architecture', 'Live: the internship overview')],
+    impact: [{ value: '1,000+', label: 'students across the 4 internship platforms' }],
   },
   {
     id: 'skillizee',
@@ -369,6 +385,7 @@ export const projects: Project[] = [
     stack: ['Next.js', 'React', 'TypeScript'],
     live: 'https://skillizee.io/',
     media: [demo('skillizee', 'Live: skillizee.io')],
+    impact: [{ value: '2', label: 'sites shipped: company site + live competitions portal' }],
   },
 ];
 export type SkillGroup = { id: string; name: string; items: string[] };
