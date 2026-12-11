@@ -13,6 +13,7 @@ export const HOME = {
   stood: new THREE.Vector3(30, 0, 90.3), // where he ends up after pushing back from the desk
   door: new THREE.Vector3(30.1, 0, 80),
   carSpot: new THREE.Vector3(22, 0, 63.4),
+  bikeSpot: new THREE.Vector3(27.4, 0, 64.2), // parked on its side stand by the garden gate
   bean: new THREE.Vector3(33.7, 0, 90), // bean bag in front of the game TV, facing +X
   beanStand: new THREE.Vector3(32.8, 1.3, 89.2),
 };
@@ -40,9 +41,16 @@ export const runtime = {
   inputEnabled: true,
   intro: { target: 0, p: 0 }, // scroll-driven intro: target from the scroller, p = smoothed (introPath units)
   viewer: null as THREE.Vector3 | null, // during the intro: what the camera looks at (drives district mounting, videos, shadows)
-  // car
+  // vehicles: `driving` = on board either one, `vehicle` = which one
   driving: false,
+  vehicle: 'car' as 'car' | 'bike',
   carNear: false,
+  bikeNear: false,
+  rider: null as THREE.Object3D | null, // Chirag's drawn body: the bike seats it on the saddle while riding
+  bike: {
+    position: HOME.bikeSpot.clone(), yaw: Math.PI / 2, speed: 0, steer: 0, lean: 0,
+    rpm: 1000, gear: 1, throttle: 0, brake: 0, handbrake: false, slip: 0,
+  },
   car: {
     position: HOME.carSpot.clone(), yaw: Math.PI / 2, speed: 0, steer: 0,
     rpm: 900, gear: 1, // gear: -1 reverse, 1..6 forward
@@ -51,6 +59,8 @@ export const runtime = {
 };
 
 export const SPAWN = HOME.standUp.clone();
+/** The vehicle being driven or ridden (camera, HUD, speedo and engine sound follow it). */
+export const ride = () => (runtime.vehicle === 'bike' ? runtime.bike : runtime.car);
 export const STAND_RATE = 0.8; // the stand-up clip plays a touch slower than authored: an unhurried get-up
 
 // Development-only test handle (stripped from production builds): lets automated checks place the player

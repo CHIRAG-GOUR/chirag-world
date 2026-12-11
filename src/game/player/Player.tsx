@@ -7,7 +7,7 @@ import { useKeyboardControls } from '@react-three/drei';
 import { RigidBody, CapsuleCollider, useRapier, type RapierRigidBody } from '@react-three/rapier';
 import type { Collider, KinematicCharacterController } from '@dimforge/rapier3d-compat';
 import CharacterModel from './CharacterGLB';
-import { runtime, SPAWN, HOME, GAIT, STAND_RATE } from './runtime';
+import { runtime, SPAWN, HOME, GAIT, STAND_RATE, ride } from './runtime';
 import { boxing, BAG, RANGE } from '../systems/boxing';
 import CLIPS from './chiragClips.json';
 import { touch } from './touch';
@@ -68,14 +68,15 @@ export default function Player() {
     const session = useSession.getState();
     const canMove = session.phase === 'playing' && !session.panel && runtime.inputEnabled;
 
-    if (visual.current) visual.current.visible = !runtime.driving;
+    const onBike = runtime.driving && runtime.vehicle === 'bike';
+    if (visual.current) visual.current.visible = !runtime.driving || onBike; // seated on the bike, inside the car
 
-    // in the car: the body parks above the car (no collisions) and follows it
+    // in the car / on the bike: the body parks above it (no collisions) and follows it; the bike seats the drawn body
     if (runtime.driving) {
-      const cp = runtime.car.position;
+      const v = ride(), cp = v.position;
       b.setNextKinematicTranslation({ x: cp.x, y: cp.y + 40, z: cp.z });
       runtime.position.copy(cp);
-      runtime.speed = Math.abs(runtime.car.speed);
+      runtime.speed = Math.abs(v.speed);
       runtime.grounded = true;
       s.vel.set(0, 0, 0); s.vy = 0; s.speed = 0;
       return;
@@ -248,12 +249,23 @@ export default function Player() {
     if (next.y < -30) runtime.teleport = SPAWN.clone();
   });
 
+  // the drawn body follows the simulated feet position (the bike places it itself while he rides)
+  useEffect(() => { runtime.rider = visual.current; return () => { runtime.rider = null; }; }, []);
+  useFrame(() => {
+    const g = visual.current;
+    if (!g || (runtime.driving && runtime.vehicle === 'bike')) return;
+    g.position.copy(runtime.position);
+    g.rotation.x = g.rotation.z = 0;
+  });
+
   return (
-    <RigidBody ref={body} type="kinematicPosition" colliders={false} position={start.toArray()} enabledRotations={[false, false, false]}>
-      <CapsuleCollider ref={(c) => { collider.current = (c as unknown as Collider) ?? null; }} args={[CAPSULE.halfHeight, CAPSULE.radius]} />
-      <group ref={visual} position={[0, -FEET, 0]}>
+    <>
+      <RigidBody ref={body} type="kinematicPosition" colliders={false} position={start.toArray()} enabledRotations={[false, false, false]}>
+        <CapsuleCollider ref={(c) => { collider.current = (c as unknown as Collider) ?? null; }} args={[CAPSULE.halfHeight, CAPSULE.radius]} />
+      </RigidBody>
+      <group ref={visual} position={[start.x, start.y - FEET, start.z]}>
         <CharacterModel />
       </group>
-    </RigidBody>
+    </>
   );
 }

@@ -3,7 +3,7 @@
 import { useEffect } from 'react';
 import { useProgress, useSession, useSettings, type CameraMode } from '../state/stores';
 import { interactableById } from '../data/interactables';
-import { runtime, HOME } from '../player/runtime';
+import { runtime, HOME, ride } from '../player/runtime';
 import { boxing, toggleBoxing } from '../systems/boxing';
 import { notify } from '../systems/notify';
 import * as THREE from 'three';
@@ -33,17 +33,22 @@ export function toggleGaming() {
 
 const CAMERA_CYCLE: CameraMode[] = ['third', 'cinematic'];
 
-/** F: get into the nearby car, or step out on the driver's side. */
+/** F: get on the nearby bike or into the car, or step off / out on the left. */
 export function toggleCar() {
   if (useSession.getState().panel) return;
   if (runtime.driving) {
-    if (Math.abs(runtime.car.speed) > 6) { notify('Slow down to get out'); return; }
+    const v = ride(), bike = runtime.vehicle === 'bike';
+    if (Math.abs(v.speed) > (bike ? 2 : 6)) { notify(bike ? 'Stop to get off' : 'Slow down to get out'); return; }
     runtime.driving = false;
-    const side = new THREE.Vector3(Math.cos(runtime.car.yaw), 0, -Math.sin(runtime.car.yaw)).multiplyScalar(-2.4);
-    runtime.teleport = runtime.car.position.clone().add(side).setY(runtime.car.position.y + 1.3);
+    const side = new THREE.Vector3(Math.cos(v.yaw), 0, -Math.sin(v.yaw)).multiplyScalar(bike ? 0.9 : 2.4);
+    runtime.teleport = v.position.clone().add(side).setY(v.position.y + 1.3);
+    runtime.facing = v.yaw;
     return;
   }
-  if (runtime.carNear && !runtime.seated) {
+  if (runtime.seated || runtime.standT >= 0) return;
+  if (runtime.bikeNear) { runtime.vehicle = 'bike'; runtime.driving = true; return; }
+  if (runtime.carNear) {
+    runtime.vehicle = 'car';
     runtime.driving = true;
     useProgress.getState().markInteracted('car');
   }

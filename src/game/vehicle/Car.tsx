@@ -84,7 +84,8 @@ export default function Car() {
     if (!body || !collider || !c || !g) return;
     const S = st.current, s = S.s, car = runtime.car;
     const session = useSession.getState();
-    const active = runtime.driving && session.phase === 'playing' && !session.panel;
+    const mine = runtime.driving && runtime.vehicle === 'car';
+    const active = mine && session.phase === 'playing' && !session.panel;
     const k = active ? getKeys() : null;
     const td = touch.drive, input = S.input;
     input.throttle = k ? Math.max(k.forward ? 1 : 0, td.throttle, -touch.move.y) : 0;
@@ -150,7 +151,7 @@ export default function Car() {
 
     // exhaust pops: a burst of crackles on lift-off from high revs, a single bang on a full-throttle upshift
     S.clock += rawDt;
-    if (runtime.driving) {
+    if (mine) {
       if (S.lastThr > 0.5 && input.throttle < 0.1 && s.rpm > 4500) { S.pops = 3 + Math.floor(Math.random() * 4); S.nextPop = S.clock + 0.04; }
       if (s.gear > S.lastGear && S.lastGear > 0 && input.throttle > 0.5) { S.pops = Math.max(S.pops, 1 + (Math.random() < 0.5 ? 1 : 0)); S.nextPop = S.clock; }
     } else S.pops = 0;
@@ -165,7 +166,7 @@ export default function Car() {
     if (fl) { fl.visible = S.flame > 0; FLAME.outer.opacity = S.flame; FLAME.core.opacity = S.flame * 0.9; }
     const braking = (s.gear > 0 ? input.brake : input.throttle) > 0.05 || input.handbrake;
     if (model.brake) model.brake.emissiveIntensity = braking ? 6 : 1.2;
-    if (model.head) model.head.emissiveIntensity = runtime.driving ? 2.5 : 0.6;
+    if (model.head) model.head.emissiveIntensity = mine ? 2.5 : 0.6;
 
     runtime.carNear = !runtime.driving && Math.hypot(runtime.position.x - nx, runtime.position.z - nz) < 3.6;
   });

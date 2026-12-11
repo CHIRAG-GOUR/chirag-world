@@ -1,7 +1,7 @@
 'use client';
 // Analog speedometer + rev arc + digital km/h and gear. Updated straight from the runtime every frame via refs.
 import { useEffect, useRef } from 'react';
-import { runtime } from '../player/runtime';
+import { ride } from '../player/runtime';
 import { REDLINE } from '../vehicle/drive';
 
 const MAX_KMH = 320, MAX_RPM = 9000;
@@ -21,7 +21,7 @@ export default function Speedometer({ className = '' }: { className?: string }) 
   useEffect(() => {
     let raf = 0, shown = 0;
     const tick = () => {
-      const c = runtime.car, v = Math.abs(c.speed) * 3.6;
+      const c = ride(), v = Math.abs(c.speed) * 3.6;
       shown += (v - shown) * 0.25;
       needle.current?.setAttribute('transform', `rotate(${A0 + (Math.min(shown, MAX_KMH) / MAX_KMH) * SWEEP} 100 100)`);
       rev.current?.setAttribute('stroke-dashoffset', String(REV_LEN * (1 - Math.min(1, c.rpm / MAX_RPM))));

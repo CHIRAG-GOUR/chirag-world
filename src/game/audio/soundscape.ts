@@ -1,8 +1,8 @@
 // All game sound is synthesised with WebAudio (no recorded or licensed audio):
-// a V10-style engine, tyre screech, wind, city ambience (traffic hum, voices, birds, distant horns)
+// a V10-style engine and a 270° parallel-twin motorcycle, tyre screech, wind, city ambience (traffic hum, voices, birds, distant horns)
 // and a generative lo-fi soundtrack. Created on the first user gesture (browser autoplay rules).
 
-type Car = { rpm: number; throttle: number; speed: number; slip: number; driving: boolean };
+type Car = { rpm: number; throttle: number; speed: number; slip: number; driving: boolean; bike?: boolean };
 
 let ctx: AudioContext | null = null;
 let master: GainNode, music: GainNode, sfx: GainNode, amb: GainNode;
@@ -201,12 +201,13 @@ function scheduleAmbience() {
 // ------------------------------------------------------------------ V10 engine
 /** One 720-degree cycle of a V10: ten exhaust pulses, each cylinder slightly uneven in strength and timing
  *  (that unevenness is what makes it sound like an engine rather than a buzzer), turned into a PeriodicWave. */
-function engineWave(c: AudioContext, seed: number, sharp: number) {
-  const N = 2048, H = 160, x = new Float32Array(N), per = N / 10;
+/** One 720° engine cycle. `fires` = firing points as fractions of the cycle (default: an even-firing V10). */
+function engineWave(c: AudioContext, seed: number, sharp: number, fires = Array.from({ length: 10 }, (_, k) => k / 10)) {
+  const N = 2048, H = 160, x = new Float32Array(N), per = N / Math.max(fires.length, 4);
   let r = seed;
   const rnd = () => (r = (r * 16807) % 2147483647) / 2147483647;
-  for (let k = 0; k < 10; k++) {
-    const amp = 0.8 + 0.4 * rnd(), at = Math.floor((k + (rnd() - 0.5) * 0.2) * per);
+  for (const fr of fires) {
+    const amp = 0.8 + 0.4 * rnd(), at = Math.floor((fr + (rnd() - 0.5) * 0.02) * N);
     for (let i = 0; i < per * 3; i++) {
       const tn = i / per;
       x[(at + i + N) % N] += amp * Math.exp(-tn * sharp) * Math.sin(2 * Math.PI * tn * 1.7);
@@ -254,6 +255,8 @@ function start() {
     return [o, g] as const;
   };
   const [on, gOn] = mk(7, 2.5), [off, gOff] = mk(13, 4.5);
+  // the twin fires at 0° and 270° of its 720° cycle: the lumpy, uneven beat of a 270° crank
+  waves = { car: [engineWave(c, 7, 2.5), engineWave(c, 13, 4.5)], bike: [engineWave(c, 5, 1.6, [0, 0.375]), engineWave(c, 11, 2.6, [0, 0.375])] };
   const intake = filter('bandpass', 300, 1.5), ig = gainNode(0, egain);
   loop(noise, intake, ig);
   eng = { on, off, gOn, gOff, lp, intake, ig, gain: egain };
@@ -309,18 +312,27 @@ function musicMix() {
 }
 
 /** Per-frame car sound parameters. */
+let waves: { car: PeriodicWave[]; bike: PeriodicWave[] } | null = null, engineKind = 'car';
+
 export function updateCar(c: Car) {
   if (!ctx) return;
-  const t = ctx.currentTime, r = Math.min(1, c.rpm / 8200);
-  const fc = c.rpm / 120; // one wave period = two crank revolutions = all ten firings
+  const bike = !!c.bike;
+  if (waves && engineKind !== (bike ? 'bike' : 'car')) {
+    engineKind = bike ? 'bike' : 'car';
+    const [w0, w1] = waves[engineKind as 'car' | 'bike'];
+    eng.on.setPeriodicWave(w0); eng.off.setPeriodicWave(w1);
+  }
+  const t = ctx.currentTime, r = Math.min(1, c.rpm / (bike ? 7000 : 8200));
+  const fc = c.rpm / 120; // one wave period = two crank revolutions = every cylinder fires once
   eng.on.frequency.setTargetAtTime(fc, t, 0.02);
   eng.off.frequency.setTargetAtTime(fc, t, 0.02);
   eng.gOn.gain.setTargetAtTime(0.15 + 0.85 * c.throttle, t, 0.06);
   eng.gOff.gain.setTargetAtTime(0.1 + 0.6 * (1 - c.throttle), t, 0.06);
-  eng.lp.frequency.setTargetAtTime(500 + 1700 * r + 3800 * c.throttle * r, t, 0.05);
-  eng.intake.frequency.setTargetAtTime(fc * 20, t, 0.03); // induction roar at 2x firing frequency
-  eng.ig.gain.setTargetAtTime(0.35 * c.throttle * r, t, 0.08);
-  eng.gain.gain.setTargetAtTime(c.driving ? 0.07 + 0.09 * c.throttle + 0.06 * r : 0, t, c.driving ? 0.08 : 0.4);
+  // the twin: darker, chunkier exhaust note (lower filter), no V10 induction shriek
+  eng.lp.frequency.setTargetAtTime(bike ? 260 + 900 * r + 1500 * c.throttle * r : 500 + 1700 * r + 3800 * c.throttle * r, t, 0.05);
+  eng.intake.frequency.setTargetAtTime(fc * (bike ? 4 : 20), t, 0.03); // induction roar
+  eng.ig.gain.setTargetAtTime((bike ? 0.18 : 0.35) * c.throttle * r, t, 0.08);
+  eng.gain.gain.setTargetAtTime(c.driving ? (bike ? 0.12 + 0.1 * c.throttle + 0.05 * r : 0.07 + 0.09 * c.throttle + 0.06 * r) : 0, t, c.driving ? 0.08 : 0.4);
   screech.gain.setTargetAtTime(c.driving ? Math.min(0.22, Math.max(0, c.slip - 1.5) * 0.04) : 0, t, 0.06);
   const v = Math.min(1, Math.abs(c.speed) / 60);
   wind.gain.setTargetAtTime(c.driving ? v * v * 0.35 : 0, t, 0.2);

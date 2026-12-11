@@ -168,11 +168,14 @@ export default function CharacterGLB() {
     // blend on a smoothed speed so small speed wobbles never pump the arms between gaits
     st.current.v += (runtime.speed - st.current.v) * Math.min(1, 8 * dt);
     const v = st.current.v;
-    const air = !runtime.grounded && !runtime.seated;
+    const air = !runtime.grounded && !runtime.seated && !runtime.driving;
     const target: Record<string, number> = {};
 
-    // ---- getting up from the chair / boxing guard and punches / seated
-    if (runtime.standT >= 0) {
+    // ---- riding / getting up from the chair / boxing guard and punches / seated
+    if (runtime.driving && runtime.vehicle === 'bike') {
+      const stopped = 1 - smooth(0.4, 1.6, Math.abs(runtime.bike.speed)); // left foot down at a standstill
+      target.ride = 1 - stopped; target.ride_stop = stopped;
+    } else if (runtime.standT >= 0) {
       target.sit_exit = 1;
       s.t.sit_exit = runtime.standT * STAND_RATE;
     } else if (boxing.active) {
@@ -262,7 +265,7 @@ export default function CharacterGLB() {
 
     // ---- procedural polish: only a slight lean into turns and the head leading the turn.
     // Arms, wrists and fingers come purely from the clips: no procedural layer touches them.
-    if (!runtime.seated && runtime.standT < 0) {
+    if (!runtime.seated && runtime.standT < 0 && !runtime.driving) {
       const turnLean = THREE.MathUtils.clamp(-runtime.turnRate * v * 0.018, -0.08, 0.08);
       addRotation(scene, r.spine1, TMP.q.setFromAxisAngle(Z, turnLean * 0.6));
       const look = THREE.MathUtils.clamp(runtime.turnRate * 0.05, -0.22, 0.22);

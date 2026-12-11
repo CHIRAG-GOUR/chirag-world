@@ -11,6 +11,7 @@ import Districts from './world/Districts';
 import Landmarks from './world/Landmarks';
 import Home from './world/Home';
 import Car from './vehicle/Car';
+import Bike from './vehicle/Bike';
 import Waypoint from './systems/Waypoint';
 import { Lighting, PostFX } from './world/Atmosphere';
 import Player from './player/Player';
@@ -71,6 +72,7 @@ export default function Experience() {
             <Landmarks />
             <Home />
             <Car />
+            <Bike />
             <Player />
             <CameraRig />
           </Physics>

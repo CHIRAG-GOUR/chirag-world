@@ -8,7 +8,7 @@ import { Car, MapPin, Navigation } from 'lucide-react';
 import { districts, type DistrictId } from '../data/world';
 import { interactables, EXHIBIT_KINDS } from '../data/interactables';
 import { streetLines, city, CITY_HALF, PLAZA_R, STREET_W } from '../world/layout';
-import { runtime } from '../player/runtime';
+import { runtime, ride } from '../player/runtime';
 import { useProgress } from '../state/stores';
 
 const EXTENT = CITY_HALF + 20;
@@ -19,7 +19,7 @@ const C = {
   park: '#c5d8a8', plaza: '#e8d9b8', casing: '#c9c1af', road: '#fbfaf6', line: '#e3b74a', ink: '#1c1b19',
 };
 const deg = (yaw: number) => (-yaw * 180) / Math.PI + 180;
-const youYaw = () => (runtime.driving ? runtime.car.yaw : runtime.facing);
+const youYaw = () => (runtime.driving ? ride().yaw : runtime.facing);
 
 /** Streets, blocks and buildings: never change. */
 const Ground = memo(function Ground() {

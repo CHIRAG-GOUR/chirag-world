@@ -83,5 +83,15 @@
   "loop": false,
   "seconds": 1.3333,
   "speed": 0.0
+ },
+ "ride": {
+  "loop": false,
+  "seconds": 0.0,
+  "speed": 0.0
+ },
+ "ride_stop": {
+  "loop": false,
+  "seconds": 0.0,
+  "speed": 0.0
  }
 }

@@ -2,7 +2,7 @@
 // Minimal HUD: to-do list (top-left), compass to the next goal (top-centre),
 // progress + minimap (top-right), prompts + speedometer (bottom), toasts.
 import { useEffect, useRef, useState } from 'react';
-import { MapPin, Compass, Landmark, Flag, Map as MapIcon, Pause, CheckCircle2, Circle, Navigation, Car, Mail, FileDown } from 'lucide-react';
+import { MapPin, Compass, Landmark, Flag, Map as MapIcon, Pause, CheckCircle2, Circle, Navigation, Car, Bike, Mail, FileDown } from 'lucide-react';
 import { profile } from '../data/portfolio';
 import { boxing } from '../systems/boxing';
 import BoxingHud from './BoxingHud';
@@ -28,12 +28,13 @@ function Stat({ icon, label, value, total }: { icon: React.ReactNode; label: str
 
 /** Discrete HUD state (label, in car, near car, seated): re-renders only when one of them changes. */
 function useLive() {
-  const [v, setV] = useState({ label: '', driving: false, carNear: false, seated: true, gaming: false, boxing: false });
+  const [v, setV] = useState({ label: '', driving: false, carNear: false, bikeNear: false, bike: false, seated: true, gaming: false, boxing: false });
   useEffect(() => {
     const t = window.setInterval(() => {
       const label = currentObjective(useProgress.getState().missionsDone)?.label ?? '';
-      setV(p => (p.label === label && p.driving === runtime.driving && p.carNear === runtime.carNear && p.seated === runtime.seated && p.gaming === runtime.gaming && p.boxing === boxing.active
-        ? p : { label, driving: runtime.driving, carNear: runtime.carNear, seated: runtime.seated, gaming: runtime.gaming, boxing: boxing.active }));
+      const bike = runtime.vehicle === 'bike';
+      setV(p => (p.label === label && p.driving === runtime.driving && p.carNear === runtime.carNear && p.bikeNear === runtime.bikeNear && p.bike === bike && p.seated === runtime.seated && p.gaming === runtime.gaming && p.boxing === boxing.active
+        ? p : { label, driving: runtime.driving, carNear: runtime.carNear, bikeNear: runtime.bikeNear, bike, seated: runtime.seated, gaming: runtime.gaming, boxing: boxing.active }));
     }, 120);
     return () => window.clearInterval(t);
   }, []);
@@ -153,13 +154,16 @@ export default function Hud() {
             <span className="kbd pointer-coarse:hidden!">E</span><span className="max-w-[70vw] truncate">{it.label[0].toUpperCase() + it.label.slice(1)}</span>
           </button>
         ) : null}
-        {(live.carNear || live.driving) && !panel ? (
+        {(live.carNear || live.bikeNear || live.driving) && !panel ? (
           <button className="panel pointer-events-auto flex items-center gap-3 px-4 py-2.5 text-sm" onClick={toggleCar}>
-            <span className="kbd pointer-coarse:hidden!">F</span><Car size={16} /><span>{live.driving ? 'Get out' : 'Drive the supercar'}</span>
+            <span className="kbd pointer-coarse:hidden!">F</span>{(live.driving ? live.bike : live.bikeNear) ? <Bike size={16} /> : <Car size={16} />}
+            <span>{live.driving ? (live.bike ? 'Get off' : 'Get out') : live.bikeNear ? 'Ride the motorcycle' : 'Drive the supercar'}</span>
           </button>
         ) : null}
         {live.driving ? (
-          <div className="panel px-3 py-1.5 text-xs text-ink-2 pointer-coarse:hidden">W throttle · S brake / reverse · A/D steer · Space handbrake · F get out</div>
+          <div className="panel px-3 py-1.5 text-xs text-ink-2 pointer-coarse:hidden">
+            {live.bike ? 'W throttle · S brake / paddle back · A/D lean · Space rear brake · F get off' : 'W throttle · S brake / reverse · A/D steer · Space handbrake · F get out'}
+          </div>
         ) : null}
       </div>
       {live.driving && !panel ? (
@@ -169,7 +173,7 @@ export default function Hud() {
       {/* bottom-left: controls hint */}
       {hint && !live.driving ? (
         <div className="panel absolute bottom-4 left-4 hidden gap-3 px-3 py-2 text-xs text-ink-2 md:flex pointer-coarse:hidden">
-          {[['WASD', 'move'], ['Shift', 'jog (hold: run, sprint)'], ['Caps', 'always jog'], ['Space', 'jump'], ['E', 'interact'], ['F', 'car'], ['Tab', 'map'], ['C', 'camera']].map(([k, v]) => (
+          {[['WASD', 'move'], ['Shift', 'jog (hold: run, sprint)'], ['Caps', 'always jog'], ['Space', 'jump'], ['E', 'interact'], ['F', 'car / bike'], ['Tab', 'map'], ['C', 'camera']].map(([k, v]) => (
             <span key={k} className="flex items-center gap-1.5"><span className="kbd">{k}</span>{v}</span>
           ))}
         </div>

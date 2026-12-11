@@ -1,7 +1,7 @@
 'use client';
 // Starts the synthesised soundscape on the first gesture and feeds it the car + settings every frame.
 import { useEffect } from 'react';
-import { runtime } from '../player/runtime';
+import { runtime, ride } from '../player/runtime';
 import { useSettings } from '../state/stores';
 import { setMix, stopAudio, unlockAudio, updateCar } from './soundscape';
 
@@ -15,8 +15,8 @@ export default function GameAudio() {
     const unsub = useSettings.subscribe(mix);
     let raf = 0;
     const tick = () => {
-      const c = runtime.car;
-      updateCar({ rpm: c.rpm, throttle: c.throttle, speed: c.speed, slip: c.slip, driving: runtime.driving });
+      const c = ride();
+      updateCar({ rpm: c.rpm, throttle: c.throttle, speed: c.speed, slip: c.slip, driving: runtime.driving, bike: runtime.vehicle === 'bike' });
       raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);

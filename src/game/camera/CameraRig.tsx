@@ -4,7 +4,7 @@ import { useEffect, useRef } from 'react';
 import * as THREE from 'three';
 import { useFrame, useThree } from '@react-three/fiber';
 import { useRapier } from '@react-three/rapier';
-import { runtime } from '../player/runtime';
+import { runtime, ride } from '../player/runtime';
 import { boxing, BAG } from '../systems/boxing';
 import { touch } from '../player/touch';
 import { useSession, useSettings } from '../state/stores';
@@ -118,12 +118,12 @@ export default function CameraRig() {
     const cam = frame.camera as THREE.PerspectiveCamera;
     const chase = chaseRef.current;
     if (runtime.driving) {
-      const cp = runtime.car.position, v = Math.abs(runtime.car.speed);
+      const car = ride(), cp = car.position, v = Math.abs(car.speed), bike = runtime.vehicle === 'bike';
       // smoothed frame time: measured deltas jitter by a few ms even at a steady refresh rate
       chase.dt += (Math.min(rawDt, 0.05) - chase.dt) * 0.15;
       const sdt = chase.dt;
       if (!chase.active) { chase.active = true; chase.yaw = runtime.cameraYaw; chase.look = chase.lookSmooth = 0; }
-      const behind = runtime.car.yaw + Math.PI;
+      const behind = car.yaw + Math.PI;
       const d = Math.atan2(Math.sin(behind - chase.yaw), Math.cos(behind - chase.yaw));
       chase.yaw += d * (1 - Math.exp(-(v > 1.5 ? 2.5 + v * 0.06 : 0.6) * sdt));
       if (performance.now() - chase.lookT > 900) chase.look *= Math.exp(-2.5 * sdt); // spring back behind the car
@@ -131,8 +131,8 @@ export default function CameraRig() {
       runtime.cameraYaw = chase.yaw + chase.lookSmooth;
       const pitch = 0.2;
       chase.dir.set(Math.sin(runtime.cameraYaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(runtime.cameraYaw) * Math.cos(pitch));
-      chase.target.set(cp.x, cp.y + 1.25, cp.z);
-      let want = 6.6 + Math.min(2.4, v * 0.045);
+      chase.target.set(cp.x, cp.y + (bike ? 1.15 : 1.25), cp.z);
+      let want = (bike ? 4.4 : 6.6) + Math.min(2.4, v * 0.045);
       if (!chase.ray) chase.ray = new rapier.Ray({ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 0 });
       chase.ray.origin = chase.target; chase.ray.dir = chase.dir;
       const hitC = world.castRay(chase.ray, want, true, rapier.QueryFilterFlags.EXCLUDE_KINEMATIC | rapier.QueryFilterFlags.EXCLUDE_SENSORS);

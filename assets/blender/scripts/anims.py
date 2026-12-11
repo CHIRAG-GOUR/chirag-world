@@ -230,13 +230,16 @@ def _key_typing(arm, name, frames=48, fps=30):
 
 
 def bake_seated(arm):
-    """'sit' = desk chair, hands on keyboard; 'drive' = car seat, hands on wheel. Character faces -Y."""
+    """'sit' = desk chair, hands on keyboard; 'drive' = car seat, hands on wheel; 'ride' = astride the motorcycle,
+    feet on the pegs, hands on the grips; 'ride_stop' = same with the left foot down on the road. Faces -Y."""
     D = Vector((0, -1, 0))   # forward
     DN = Vector((0, 0, -1))
     out = {}
     for name, hip_lift, hand_fwd, hand_h, hand_w, lean in (
         ("sit", 0.0, 0.30, 0.27, 0.15, 0.10),
         ("drive", 0.0, 0.42, 0.20, 0.20, -0.22),
+        ("ride", 0.0, 0.50, 0.12, 0.33, 0.24),
+        ("ride_stop", 0.0, 0.50, 0.12, 0.33, 0.14),
     ):
         bpy.ops.object.mode_set(mode="POSE")
         _reset(arm)
@@ -247,9 +250,19 @@ def bake_seated(arm):
         _bend(arm, "spine_02", Vector((1, 0, 0)), -lean * 0.5)
         # thighs forward and slightly apart, shins down, feet flat
         for s, sx in (("l", 1), ("r", -1)):
-            _aim(arm, f"thigh_{s}", D + Vector((sx * 0.12, 0, -0.2 if name == "sit" else 0.12)))
-            _aim(arm, f"calf_{s}", DN + D * (0.08 if name == "sit" else 0.75))
-            _aim(arm, f"foot_{s}", D + DN * 0.35)
+            X = Vector((sx, 0, 0))
+            if name == "ride_stop" and s == "l":  # foot down: leg reaches out and down to the road
+                _aim(arm, f"thigh_{s}", D * 0.35 + X * 0.3 + DN)
+                _aim(arm, f"calf_{s}", DN + X * 0.08 + D * 0.05)
+                _aim(arm, f"foot_{s}", D + DN * 0.15)
+            elif name.startswith("ride"):  # straddling the tank, knees in, feet back on the pegs
+                _aim(arm, f"thigh_{s}", D + X * 0.22 + DN * 0.55)
+                _aim(arm, f"calf_{s}", DN - D * 0.3)
+                _aim(arm, f"foot_{s}", D + DN * 0.3)
+            else:
+                _aim(arm, f"thigh_{s}", D + Vector((sx * 0.12, 0, -0.2 if name == "sit" else 0.12)))
+                _aim(arm, f"calf_{s}", DN + D * (0.08 if name == "sit" else 0.75))
+                _aim(arm, f"foot_{s}", D + DN * 0.35)
         bpy.context.view_layer.update()
         # arms: upper arm hangs down/forward, forearm reaches to keyboard/wheel
         chest = mw @ pbs["spine_03"].head
@@ -273,7 +286,13 @@ def bake_seated(arm):
             _aim(arm, f"hand_{s}", D + DN * (0.0 if name == "sit" else -0.1))
             if name == "sit":  # palms down on the keys: level the pinky side with the index side
                 _bend(arm, f"hand_{s}", D, sx * 0.8)
-        _bend(arm, "head", Vector((1, 0, 0)), -0.12 if name == "sit" else 0.05)
+            if name.startswith("ride"):  # palms down, fingers wrapped round the grips
+                _bend(arm, f"hand_{s}", D, sx * 0.6)
+                for fin in ("index", "middle", "ring", "pinky"):
+                    for seg, ang in (("01", 0.9), ("02", 1.0), ("03", 0.7)):
+                        _bend(arm, f"{fin}_{seg}_{s}", Vector((1, 0, 0)), ang)
+                _bend(arm, f"thumb_02_{s}", Vector((1, 0, 0)), 0.5)
+        _bend(arm, "head", Vector((1, 0, 0)), -0.12 if name == "sit" else 0.2 if name.startswith("ride") else 0.05)
         if name == "sit":
             out[name] = _key_typing(arm, name)
         else:

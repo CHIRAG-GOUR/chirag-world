@@ -13,7 +13,7 @@ import { facadeWalls } from './geometry';
 import { exhibits, type Exhibit } from '../data/exhibits';
 import { career, projects, skills, type Project } from '../data/portfolio';
 import { districts, type DistrictId } from '../data/world';
-import { runtime } from '../player/runtime';
+import { runtime, ride } from '../player/runtime';
 
 const KIND_COLOR: Record<Project['kind'], string> = {
   dashboard: '#30507a', learning: '#2f5d3a', mobile: '#7a3e6b', ai: '#c75b2a', automation: '#d9a62e', '3d': '#1f4e5f', web: '#6b7a2e',
@@ -34,7 +34,7 @@ function Near({ x, z, r = 190, children }: { x: number; z: number; r?: number; c
   useFrame((_, dt) => {
     if (on || (t.current += dt) < 0.5) return;
     t.current = 0;
-    const p = runtime.viewer ?? (runtime.driving ? runtime.car.position : runtime.position);
+    const p = runtime.viewer ?? (runtime.driving ? ride().position : runtime.position);
     if (Math.hypot(p.x - x, p.z - z) < r) setOn(true);
   });
   return on ? <>{children}</> : null;
@@ -67,7 +67,7 @@ function useClose(x: number, z: number, r: number) {
   useFrame((_, dt) => {
     if ((t.current += dt) < 0.5) return;
     t.current = 0;
-    const p = runtime.viewer ?? (runtime.driving ? runtime.car.position : runtime.position);
+    const p = runtime.viewer ?? (runtime.driving ? ride().position : runtime.position);
     const c = Math.hypot(p.x - x, p.z - z) < r;
     if (c !== close) setClose(c);
   });
