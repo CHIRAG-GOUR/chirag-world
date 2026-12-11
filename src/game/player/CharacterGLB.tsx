@@ -9,7 +9,8 @@ import { useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
 import { useGLTF } from '@react-three/drei';
-import { runtime } from './runtime';
+import { runtime, STAND_RATE } from './runtime';
+import { boxing, type PunchClip } from '../systems/boxing';
 import CLIPS from './chiragClips.json';
 
 export const CHARACTER_URL = '/models/chirag.glb';
@@ -123,18 +124,37 @@ export default function CharacterGLB() {
       }
     }
     // rest-pose quaternions for the procedural layer
+    // punch contact frame: when the striking fist is furthest out in front of the body
+    const hitAt: Partial<Record<PunchClip, number>> = {};
+    const hands = [bone('hand_l'), bone('hand_r')], hp = new THREE.Vector3();
+    for (const name of ['box_jab', 'box_cross'] as const) {
+      const a = actions[name];
+      if (!a || !hands[0] || !hands[1]) continue;
+      for (const other of Object.values(actions)) other.setEffectiveWeight(0);
+      a.setEffectiveWeight(1);
+      let best = -Infinity;
+      for (let t = 0; t < CLIPS[name].seconds; t += 1 / 30) {
+        a.time = t; mixer.update(0); scene.updateMatrixWorld(true);
+        for (const h of hands) {
+          const z = scene.worldToLocal(h!.getWorldPosition(hp)).z;
+          if (z > best) { best = z; hitAt[name] = t; }
+        }
+      }
+      a.setEffectiveWeight(0);
+    }
     const lean = ['spine_01', 'spine_02', 'neck_01', 'head'].map(bone);
-    return { mixer, actions, offset, spine1: lean[0], spine2: lean[1], neck: lean[2], head: lean[3] };
+    return { mixer, actions, offset, hitAt, spine1: lean[0], spine2: lean[1], neck: lean[2], head: lean[3] };
   }, [scene, animations]);
 
   const st = useRef({
     phase: 0, v: 0, idleT: 0, turnT: 0, airT: 0, jumpT: 0, landT: 99, wasAir: false, airTime: 0,
-    w: {} as Record<string, number>, lift: 0,
+    w: (runtime.seated ? { sit: 1 } : {}) as Record<string, number>, lift: 0, t: {} as Record<string, number>, // t: held clip times
   });
   // the frame loop drives the rig through a ref (render-time objects stay immutable)
   const live = useRef<typeof rig | null>(null);
   useEffect(() => {
     live.current = rig;
+    Object.assign(boxing.hitAt, rig.hitAt);
     // development-only probe of the blend state (stripped from production builds)
     if (process.env.NODE_ENV !== 'production') Object.assign(window as unknown as object, { __chiragAnim: st.current, __chiragRig: rig, __chiragScene: scene });
   }, [rig, scene]);
@@ -151,8 +171,15 @@ export default function CharacterGLB() {
     const air = !runtime.grounded && !runtime.seated;
     const target: Record<string, number> = {};
 
-    // ---- seated
-    if (runtime.seated || anim === 'sit') {
+    // ---- getting up from the chair / boxing guard and punches / seated
+    if (runtime.standT >= 0) {
+      target.sit_exit = 1;
+      s.t.sit_exit = runtime.standT * STAND_RATE;
+    } else if (boxing.active) {
+      const p = boxing.punch;
+      s.t.box_guard = boxing.enterT;
+      if (p) { target[p.clip] = 1; s.t[p.clip] = p.t; } else target.box_guard = 1;
+    } else if (runtime.seated || anim === 'sit') {
       target.sit = 1;
     } else {
       // ---- air: jump launch, then fall loop
@@ -209,7 +236,7 @@ export default function CharacterGLB() {
     let total = 0;
     for (const n of names) {
       const cur = s.w[n] ?? 0, tgt = target[n] ?? 0;
-      const rate = tgt > cur ? 9 : 6;   // fade in a touch faster than out
+      const rate = n.startsWith('box_') ? 22 : tgt > cur ? 9 : 6;   // punches snap in; otherwise fade in a touch faster than out
       s.w[n] = cur + (tgt - cur) * Math.min(1, rate * dt);
       total += s.w[n];
     }
@@ -227,6 +254,7 @@ export default function CharacterGLB() {
       else if (n === 'fall') a.time = s.airT % len;
       else if (n === 'land') a.time = Math.min(s.landT, len - 0.001);
       else if (n === 'sit') a.time = s.idleT % len; // authored typing loop
+      else if (n in s.t) a.time = Math.min(s.t[n], len - 0.001); // one-shots hold their last frame while fading out
       else a.time = 0;
     }
     mixer.update(0);
@@ -234,16 +262,18 @@ export default function CharacterGLB() {
 
     // ---- procedural polish: only a slight lean into turns and the head leading the turn.
     // Arms, wrists and fingers come purely from the clips: no procedural layer touches them.
-    if (!runtime.seated) {
+    if (!runtime.seated && runtime.standT < 0) {
       const turnLean = THREE.MathUtils.clamp(-runtime.turnRate * v * 0.018, -0.08, 0.08);
       addRotation(scene, r.spine1, TMP.q.setFromAxisAngle(Z, turnLean * 0.6));
       const look = THREE.MathUtils.clamp(runtime.turnRate * 0.05, -0.22, 0.22);
       addRotation(scene, r.head, TMP.q.setFromAxisAngle(Y, look));
     }
 
-    // seat height (sit pose keeps the pelvis at standing height)
-    s.lift += ((runtime.seated || runtime.gaming ? SEAT_DROP : 0) - s.lift) * Math.min(1, 10 * dt);
-    if (root.current) root.current.position.y = s.lift;
+    // seat height follows the sit clip's share (that pose keeps the pelvis at standing height; the stand-up
+    // clip carries its own hip height), plus a boxer's bounce on the balls of the feet
+    s.lift = SEAT_DROP * (total > 1e-4 ? (s.w.sit ?? 0) / total : 0);
+    const bounce = boxing.active ? Math.abs(Math.sin(boxing.hop)) * 0.035 : 0;
+    if (root.current) root.current.position.y = s.lift + bounce;
   });
 
   return <group ref={root}><primitive object={scene} /></group>;

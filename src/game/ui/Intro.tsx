@@ -2,8 +2,9 @@
 // Scroll-driven intro story. A tall invisible scroller sets runtime.intro.target; IntroCamera smooths it into
 // runtime.intro.p and flies the camera along introPath; this overlay reads the same smoothed value every frame
 // and writes CSS variables (--v visibility, --l progress), so text, camera and the iris wipe never drift apart.
-import { useEffect, useRef, type CSSProperties } from 'react';
-import { Compass, Briefcase, ChevronDown, ArrowRight } from 'lucide-react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { Compass, Briefcase, ChevronDown, ArrowRight, Volume2, VolumeX } from 'lucide-react';
+import { setIntro, unlockAudio, audioRunning } from '../audio/soundscape';
 import { useSession, useSettings } from '../state/stores';
 import { profile, projects, career } from '../data/portfolio';
 import { districts } from '../data/world';
@@ -72,6 +73,16 @@ function Story() {
   const skip = useRef<HTMLButtonElement>(null);
   const reduced = useSettings(s => s.reducedMotion);
   const skipNext = useSettings(s => s.skipIntro);
+  const muted = useSettings(s => s.muted);
+  const [, rerender] = useState(0);
+  const soundOn = !muted && audioRunning();
+  const toggleSound = () => {
+    if (!soundOn) { unlockAudio(); useSettings.getState().set({ muted: false }); } else useSettings.getState().set({ muted: true });
+    window.setTimeout(() => rerender(n => n + 1), 80); // the audio context resumes asynchronously
+  };
+
+  // the intro's own theme plays while the story is on screen
+  useEffect(() => { setIntro(true); return () => setIntro(false); }, []);
 
   const goto = (u: number) => {
     const sc = scroller.current;
@@ -276,8 +287,14 @@ function Story() {
             ))}
           </ol>
         </nav>
-        <button ref={skip} className="pointer-events-auto absolute right-4 top-4 flex items-center gap-1.5 rounded-full bg-paper/80 px-3.5 py-2 text-sm font-medium text-ink shadow-sm backdrop-blur hover:bg-paper pointer-coarse:px-4 pointer-coarse:py-2.5"
-          onClick={() => { goto(TOTAL); runtime.intro.p = TOTAL; }}>Skip intro <ArrowRight size={15} /></button>
+        <div className="pointer-events-auto absolute right-4 top-4 flex items-center gap-2">
+          <button className="flex items-center gap-1.5 rounded-full bg-paper/80 px-3.5 py-2 text-sm font-medium text-ink shadow-sm backdrop-blur hover:bg-paper pointer-coarse:px-4 pointer-coarse:py-2.5"
+            onClick={toggleSound} aria-pressed={soundOn} aria-label={soundOn ? 'Mute intro music' : 'Play intro music'}>
+            {soundOn ? <Volume2 size={15} /> : <VolumeX size={15} />}<span className="max-sm:hidden">{soundOn ? 'Sound on' : 'Sound off'}</span>
+          </button>
+          <button ref={skip} className="flex items-center gap-1.5 rounded-full bg-paper/80 px-3.5 py-2 text-sm font-medium text-ink shadow-sm backdrop-blur hover:bg-paper pointer-coarse:px-4 pointer-coarse:py-2.5"
+            onClick={() => { goto(TOTAL); runtime.intro.p = TOTAL; }}>Skip intro <ArrowRight size={15} /></button>
+        </div>
       </div>
     </>
   );

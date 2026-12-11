@@ -5,14 +5,14 @@ import * as THREE from 'three';
 import { useFrame, useThree } from '@react-three/fiber';
 import { useRapier } from '@react-three/rapier';
 import { runtime } from '../player/runtime';
-import { boxing, BOX_SPOT, BAG } from '../systems/boxing';
+import { boxing, BAG } from '../systems/boxing';
 import { touch } from '../player/touch';
 import { useSession, useSettings } from '../state/stores';
 
 const PITCH_MIN = -0.35, PITCH_MAX = 1.25;
 const HEAD = 1.62;
 
-const BOX_EYE = new THREE.Vector3(BOX_SPOT.x, 1.62, BOX_SPOT.z + 0.2), BOX_LOOK = new THREE.Vector3(BAG.x, BAG.hitY, BAG.z);
+const BOX_CAM = new THREE.Vector3(), BOX_LOOK = new THREE.Vector3();
 const GAME_CAM = new THREE.Vector3(33.05, 1.8, 89.45), GAME_LOOK = new THREE.Vector3(36.8, 1.55, 90.05);
 
 export default function CameraRig() {
@@ -84,9 +84,13 @@ export default function CameraRig() {
     const session = useSession.getState();
     if (session.phase === 'intro' || session.phase === 'loading') return; // intro owns the camera
     if (boxing.active) {
-      // first person, eyes on the bag; a small kick on every landed punch
-      const c = frame.camera, sh = boxing.shake;
-      c.position.lerp(BOX_EYE, 1 - Math.exp(-8 * dt));
+      // third person, behind his right shoulder: Chirag and the bag both in frame; a small kick on every landed punch
+      const c = frame.camera, sh = boxing.shake, a = boxing.angle, p = runtime.position;
+      const bx = Math.sin(a), bz = Math.cos(a), rx = Math.cos(a), rz = -Math.sin(a); // back (away from the bag), his right
+      BOX_CAM.set(p.x + bx * 2.7 + rx * 0.9, 2.1, p.z + bz * 2.7 + rz * 0.9);
+      BOX_CAM.x = THREE.MathUtils.clamp(BOX_CAM.x, 23.5, 36.5); BOX_CAM.z = THREE.MathUtils.clamp(BOX_CAM.z, 80.5, 91.5); // stay inside the room
+      BOX_LOOK.set(p.x + (BAG.x - p.x) * 0.45, 1.2, p.z + (BAG.z - p.z) * 0.45);
+      c.position.lerp(BOX_CAM, 1 - Math.exp(-6 * dt));
       c.position.x += (Math.random() - 0.5) * sh; c.position.y += (Math.random() - 0.5) * sh;
       c.lookAt(BOX_LOOK);
       return;

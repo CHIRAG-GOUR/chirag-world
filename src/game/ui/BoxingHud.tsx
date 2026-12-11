@@ -44,7 +44,7 @@ export default function BoxingHud() {
         ))}
         <div className="panel pointer-events-auto flex items-center justify-between gap-3 px-4 py-2 text-sm">
           <span className="text-ink-2">
-            {unlocked === CARDS.length ? 'Round complete. Two careers before code.' : <><span className="pointer-coarse:hidden">Click or press Space / J / K to punch</span><span className="hidden pointer-coarse:inline">Tap anywhere to punch</span></>}
+            {unlocked === CARDS.length ? 'Round complete. Two careers before code.' : <><span className="pointer-coarse:hidden">WASD footwork · click or Space / J / K to punch</span><span className="hidden pointer-coarse:inline">Stick to move · tap to punch</span></>}
           </span>
           <button className="btn btn-primary" onClick={toggleBoxing}>Done (Esc)</button>
         </div>

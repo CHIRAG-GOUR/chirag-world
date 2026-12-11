@@ -7,8 +7,9 @@ import { useKeyboardControls } from '@react-three/drei';
 import { RigidBody, CapsuleCollider, useRapier, type RapierRigidBody } from '@react-three/rapier';
 import type { Collider, KinematicCharacterController } from '@dimforge/rapier3d-compat';
 import CharacterModel from './CharacterGLB';
-import { runtime, SPAWN, HOME, GAIT } from './runtime';
-import { boxing, BOX_SPOT } from '../systems/boxing';
+import { runtime, SPAWN, HOME, GAIT, STAND_RATE } from './runtime';
+import { boxing, BAG, RANGE } from '../systems/boxing';
+import CLIPS from './chiragClips.json';
 import { touch } from './touch';
 import { useSession } from '../state/stores';
 
@@ -67,7 +68,7 @@ export default function Player() {
     const session = useSession.getState();
     const canMove = session.phase === 'playing' && !session.panel && runtime.inputEnabled;
 
-    if (visual.current) visual.current.visible = !runtime.driving && !boxing.active; // first person while boxing
+    if (visual.current) visual.current.visible = !runtime.driving;
 
     // in the car: the body parks above the car (no collisions) and follows it
     if (runtime.driving) {
@@ -79,13 +80,39 @@ export default function Player() {
       s.vel.set(0, 0, 0); s.vy = 0; s.speed = 0;
       return;
     }
-    // seated at the desk until the player stands up
+    // boxing: circle the bag in a guard. A/D circle it, W/S step in and out; he always faces the bag and
+    // bounces on the balls of his feet, gliding mostly while he is up so the feet don't skate.
     if (boxing.active) {
-      b.setNextKinematicTranslation({ x: BOX_SPOT.x, y: 0.24 + FEET, z: BOX_SPOT.z });
-      runtime.position.set(BOX_SPOT.x, 0.24, BOX_SPOT.z);
-      runtime.facing = Math.PI; runtime.anim = 'idle'; runtime.grounded = true; runtime.speed = 0;
+      boxing.enterT += dt;
+      const k = canMove ? getKeys() : { forward: false, back: false, left: false, right: false };
+      const side = (k.right ? 1 : 0) - (k.left ? 1 : 0) + (canMove ? touch.move.x : 0);
+      const fwd = (k.forward ? 1 : 0) - (k.back ? 1 : 0) - (canMove ? touch.move.y : 0);
+      const moving = Math.hypot(side, fwd) > 0.05;
+      boxing.hop += dt * (moving ? 12 : 8.5);
+      const glide = moving ? 0.3 + 0.7 * Math.abs(Math.sin(boxing.hop)) : 0;
+      boxing.r = THREE.MathUtils.clamp(boxing.r - fwd * 1.4 * glide * dt, RANGE.min, RANGE.max);
+      boxing.angle += (side * 1.6 * glide * dt) / boxing.r;
+      const x = BAG.x + Math.sin(boxing.angle) * boxing.r, z = BAG.z + Math.cos(boxing.angle) * boxing.r;
+      b.setNextKinematicTranslation({ x, y: 0.24 + FEET, z });
+      runtime.position.set(x, 0.24, z);
+      runtime.facing = wrap(boxing.angle + Math.PI); runtime.anim = 'idle'; runtime.grounded = true; runtime.speed = 0; runtime.turnRate = 0;
+      if (visual.current) visual.current.rotation.y = runtime.facing;
       return;
     }
+    // getting up from the desk: pushes back from the desk while the stand-up clip plays
+    if (runtime.standT >= 0) {
+      const len = CLIPS.sit_exit.seconds / STAND_RATE;
+      runtime.standT += dt;
+      const e = smoothstep(0.05, 0.7, runtime.standT / len);
+      const x = HOME.chair.x, z = HOME.chair.z + (HOME.stood.z - HOME.chair.z) * e;
+      b.setNextKinematicTranslation({ x, y: 0.24 + FEET, z });
+      runtime.position.set(x, 0.24, z);
+      runtime.facing = 0; runtime.anim = 'idle'; runtime.grounded = true; runtime.speed = 0;
+      if (visual.current) visual.current.rotation.y = 0;
+      if (runtime.standT >= len) runtime.standT = -1;
+      return;
+    }
+    // seated at the desk (or on the bean bag) until the player stands up
     if (runtime.seated || runtime.gaming) {
       const seat = runtime.gaming ? HOME.bean : HOME.chair;
       b.setNextKinematicTranslation({ x: seat.x, y: 0.24 + FEET, z: seat.z });

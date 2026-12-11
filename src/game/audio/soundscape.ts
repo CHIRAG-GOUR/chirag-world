@@ -104,6 +104,76 @@ function scheduleMusic() {
   }
 }
 
+// ------------------------------------------------------------------ intro theme
+// Original cinematic cue for the scroll story: slow i–VI–III–VII strings in A minor over a sub bass, a pulsing
+// low synth that drives the scroll, timpani-like hits on each bar and a sparse bell motif. To use a recorded
+// track you hold the rights to instead, put it in public/audio and set INTRO_TRACK (e.g. '/audio/intro.mp3').
+const INTRO_TRACK: string | null = null;
+const I_BEAT = 60 / 72;
+const I_CHORDS = [[57, 60, 64], [53, 57, 60], [48, 52, 55], [55, 59, 62]]; // Am F C G
+const BELLS = [76, 72, 74, 71];
+let introBus: GainNode, introOn = false, iNext = 0, iStep = 0, trackSrc: AudioBufferSourceNode | null = null;
+
+function pad(freq: number, t: number, dur: number, vol: number) {
+  const c = ctx!, g = c.createGain(), lp = filter('lowpass', 900, 0.5);
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + dur * 0.4); g.gain.linearRampToValueAtTime(0, t + dur);
+  for (const d of [-7, 7]) {
+    const o = c.createOscillator(); o.type = 'sawtooth'; o.frequency.value = freq; o.detune.value = d;
+    o.connect(lp); o.start(t); o.stop(t + dur + 0.05);
+  }
+  lp.connect(g).connect(introBus);
+}
+
+function scheduleIntro() {
+  const c = ctx!;
+  if (iNext < c.currentTime) iNext = c.currentTime + 0.05;
+  while (iNext < c.currentTime + 0.3) {
+    const t = iNext, bar = Math.floor(iStep / 8) % I_CHORDS.length, e = iStep % 8, chord = I_CHORDS[bar];
+    if (e === 0) {
+      chord.forEach(n => pad(midi(n), t, I_BEAT * 4.4, 0.035));
+      note('sine', midi(chord[0] - 24), t, I_BEAT * 4, 0.22, introBus, 0.3); // sub
+      const o = c.createOscillator(), g = c.createGain(); // timpani
+      o.frequency.setValueAtTime(90, t); o.frequency.exponentialRampToValueAtTime(48, t + 0.5);
+      g.gain.setValueAtTime(0.35, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 1.2);
+      o.connect(g).connect(introBus); o.start(t); o.stop(t + 1.3);
+      burst(t, 0.4, 0.05, introBus, 'lowpass', 300);
+    }
+    note('sawtooth', midi(chord[0] - 12), t, I_BEAT * 0.4, e % 2 ? 0.012 : 0.02, introBus, 0.01); // pulse
+    if (e === 4 && bar % 2 === 0) note('sine', midi(BELLS[bar]), t, I_BEAT * 3, 0.03, introBus, 0.005);
+    if (e === 6 && bar % 2 === 1) note('triangle', midi(BELLS[bar] + 12), t, I_BEAT * 2, 0.012, introBus, 0.005);
+    iNext += I_BEAT / 2;
+    iStep++;
+  }
+}
+
+async function playTrack() {
+  if (!ctx || !INTRO_TRACK || trackSrc) return;
+  try {
+    const buf = await ctx.decodeAudioData(await (await fetch(INTRO_TRACK)).arrayBuffer());
+    if (!introOn || !ctx) return;
+    trackSrc = ctx.createBufferSource(); trackSrc.buffer = buf; trackSrc.loop = true;
+    trackSrc.connect(introBus); trackSrc.start();
+  } catch { /* missing or undecodable file: the synthesised cue keeps playing */ }
+}
+
+/** The scroll intro is on screen: its theme replaces the city soundtrack (crossfades both ways). */
+export function setIntro(on: boolean) {
+  introOn = on;
+  if (!ctx) return;
+  const t = ctx.currentTime;
+  introBus.gain.setTargetAtTime(on ? 0.9 : 0, t, on ? 0.6 : 1.2);
+  amb.gain.setTargetAtTime(on ? 0.25 : 0.9, t, 1);
+  if (on) { void playTrack(); musicMix(); }
+  else {
+    const src = trackSrc; trackSrc = null;
+    if (src) src.stop(t + 4);
+    musicMix();
+  }
+}
+
+/** True once the browser lets the page play sound. */
+export const audioRunning = () => ctx?.state === 'running';
+
 // ------------------------------------------------------------------ city ambience events
 let nextBird = 0, nextHorn = 0;
 function scheduleAmbience() {
@@ -168,7 +238,7 @@ function start() {
   noise = noiseBuffer(c);
   master = gainNode(0, c.destination);
   const comp = c.createDynamicsCompressor(); comp.connect(master);
-  sfx = gainNode(1, comp); amb = gainNode(0.9, comp); music = gainNode(0, comp);
+  sfx = gainNode(1, comp); amb = gainNode(0.9, comp); music = gainNode(0, comp); introBus = gainNode(0, comp);
 
   // engine: one 720-degree V10 cycle per period (see engineWave); on-load and off-load timbres crossfaded by throttle
   const shaper = c.createWaveShaper();
@@ -209,7 +279,12 @@ function start() {
   loop(noise, filter('highpass', 4000), gainNode(0.004, music)); // vinyl hiss
   nextStep = c.currentTime + 0.1;
 
-  timer = window.setInterval(() => { if (c.state === 'running') { scheduleMusic(); scheduleAmbience(); } }, 50);
+  timer = window.setInterval(() => {
+    if (c.state !== 'running') return;
+    if (introOn) { if (!trackSrc) scheduleIntro(); nextStep = c.currentTime + 0.1; }
+    else { scheduleMusic(); scheduleAmbience(); }
+  }, 50);
+  if (introOn) setIntro(true);
 }
 
 /** Call from a user gesture. Safe to call repeatedly. */
@@ -222,7 +297,15 @@ export function setMix(volume: number, muted: boolean, musicOn: boolean, hidden:
   if (!ctx) return;
   const t = ctx.currentTime;
   master.gain.setTargetAtTime(muted || hidden ? 0 : volume, t, 0.1);
-  music.gain.setTargetAtTime(musicOn ? 0.55 : 0, t, 0.4);
+  musicOn_ = musicOn;
+  musicMix();
+}
+let musicOn_ = true;
+function musicMix() {
+  if (!ctx) return;
+  const t = ctx.currentTime;
+  music.gain.setTargetAtTime(musicOn_ && !introOn ? 0.55 : 0, t, 0.4);
+  if (introOn) introBus.gain.setTargetAtTime(musicOn_ ? 0.9 : 0, t, 0.4);
 }
 
 /** Per-frame car sound parameters. */

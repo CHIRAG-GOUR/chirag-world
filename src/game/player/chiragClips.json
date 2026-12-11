@@ -58,5 +58,30 @@
   "loop": false,
   "seconds": 0.0,
   "speed": 0.0
+ },
+ "box_guard": {
+  "loop": false,
+  "seconds": 0.9,
+  "speed": 0.0
+ },
+ "box_jab": {
+  "loop": false,
+  "seconds": 0.9,
+  "speed": 0.0
+ },
+ "box_cross": {
+  "loop": false,
+  "seconds": 1.0333,
+  "speed": 0.0
+ },
+ "sit_exit": {
+  "loop": false,
+  "seconds": 1.0667,
+  "speed": 0.0
+ },
+ "sit_enter": {
+  "loop": false,
+  "seconds": 1.3333,
+  "speed": 0.0
  }
 }

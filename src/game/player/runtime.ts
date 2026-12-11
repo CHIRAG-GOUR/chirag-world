@@ -10,6 +10,7 @@ export const GAIT = { walk: CLIPS.walk.speed, jog: CLIPS.jog.speed, run: CLIPS.r
 export const HOME = {
   chair: new THREE.Vector3(30, 0, 90.6), // seated at the desk, facing the south wall (+Z)
   standUp: new THREE.Vector3(30, 1.3, 88.6),
+  stood: new THREE.Vector3(30, 0, 90.3), // where he ends up after pushing back from the desk
   door: new THREE.Vector3(30.1, 0, 80),
   carSpot: new THREE.Vector3(22, 0, 63.4),
   bean: new THREE.Vector3(33.7, 0, 90), // bean bag in front of the game TV, facing +X
@@ -29,6 +30,7 @@ export const runtime = {
   turningInPlace: 0, // -1 / +1 while pivoting on the spot, 0 otherwise
   walkMode: false, // CapsLock on: run by default (Shift then walks)
   seated: true, // the day starts at the desk
+  standT: -1, // >= 0 while getting up from the desk chair (seconds into the stand-up clip)
   gaming: false, // sitting on the bean bag, playing on the TV
   hands: [] as THREE.Object3D[], // [left, right] hand bones of the character (props can follow them)
   cameraYaw: Math.PI * 0.82, // behind-left of the chair, looking at the desk
@@ -49,6 +51,7 @@ export const runtime = {
 };
 
 export const SPAWN = HOME.standUp.clone();
+export const STAND_RATE = 0.8; // the stand-up clip plays a touch slower than authored: an unhurried get-up
 
 // Development-only test handle (stripped from production builds): lets automated checks place the player
 // and the camera precisely, e.g. window.__chiragRuntime.teleport = new THREE.Vector3(...).

@@ -12,10 +12,16 @@ import DeskSetup from './DeskSetup';
 import RoomProps from './RoomProps';
 import { Figure } from './Figures';
 import GameCorner from './GameCorner';
+import Backyard from './Backyard';
 
 // house shell (world coords)
 const X0 = 23, X1 = 37, Z0 = 80, Z1 = 92, H = 3.6, T = 0.3;
 const DOOR = { x0: 29, x1: 31.2, h: 2.5 };
+// exterior window frames: [x, y, z, rotation-y (faces outward), width, height]
+const FRAMES: [number, number, number, number, number, number][] = [
+  [X0 - 0.16, 1.8, 84, -Math.PI / 2, 3.2, 1.6], [X1 + 0.16, 1.8, 82.9, Math.PI / 2, 3.2, 1.6],
+  [26, 1.8, Z0 - 0.16, Math.PI, 2.6, 1.6], [34, 1.8, Z0 - 0.16, Math.PI, 2.6, 1.6],
+];
 
 // [file, position, rotation-y, width]; every image is 16:9. Walls: west faces +x, east -x, north +z, south -z.
 const N = Z0 + 0.17, S = Z1 - 0.17, W = X0 + 0.17, E = X1 - 0.17;
@@ -95,7 +101,7 @@ const MONO = '"Cascadia Code", Consolas, "Courier New", monospace';
 const UI = '"Segoe UI", system-ui, sans-serif';
 
 function vsChrome(g: CanvasRenderingContext2D) {
-  // title bar, activity bar, explorer, tabs, breadcrumbs, status bar
+  // title bar, activity bar, tabs, breadcrumbs, status bar
   g.fillStyle = '#1f1f1f'; g.fillRect(0, 0, SW, SH);
   g.fillStyle = '#181818'; g.fillRect(0, 0, SW, 34);
   g.font = `13px ${UI}`; g.fillStyle = '#cccccc'; g.textAlign = 'center';
@@ -107,26 +113,12 @@ function vsChrome(g: CanvasRenderingContext2D) {
   g.strokeStyle = '#868686'; g.beginPath(); g.arc(22, 112, 8, 0, 7); g.moveTo(28, 118); g.lineTo(34, 124); g.stroke(); // search
   g.beginPath(); g.arc(18, 160, 4, 0, 7); g.arc(28, 150, 4, 0, 7); g.moveTo(18, 156); g.lineTo(18, 146); g.stroke(); // git
   g.strokeRect(14, 192, 18, 18);                                                          // extensions
-  g.fillStyle = '#181818'; g.fillRect(48, 34, 210, SH - 60);
-  g.font = `11px ${UI}`; g.fillStyle = '#cccccc'; g.fillText('EXPLORER', 66, 56);
-  g.font = `bold 11px ${UI}`; g.fillText('˅ CHIRAG-WORLD', 58, 80);
-  const tree: [string, number, string, boolean?][] = [
-    ['src', 0, '#cccccc'], ['game', 1, '#cccccc'], ['audio', 2, '#cccccc'], ['camera', 2, '#cccccc'],
-    ['vehicle', 2, '#cccccc'], ['Car.tsx', 3, '#4fc1ff'], ['drive.ts', 3, '#4fc1ff', true], ['tune.ts', 3, '#4fc1ff'],
-    ['world', 2, '#cccccc'], ['Home.tsx', 3, '#4fc1ff'], ['package.json', 0, '#cbcb41'], ['README.md', 0, '#519aba'],
-  ];
-  g.font = `13px ${UI}`;
-  tree.forEach(([n, d, c, sel], i) => {
-    const y = 104 + i * 22;
-    if (sel) { g.fillStyle = '#37373d'; g.fillRect(48, y - 15, 210, 22); g.fillStyle = '#0078d4'; g.fillRect(48, y - 15, 1, 22); }
-    g.fillStyle = c; g.fillText((n.includes('.') ? '' : '˅ ') + n, 66 + d * 14, y);
-  });
-  g.fillStyle = '#181818'; g.fillRect(258, 34, SW - 258, 36);
-  g.fillStyle = '#1f1f1f'; g.fillRect(258, 34, 130, 36); g.fillStyle = '#0078d4'; g.fillRect(258, 34, 130, 2);
-  g.font = `13px ${UI}`; g.fillStyle = '#3178c6'; g.fillText('TS', 272, 57); g.fillStyle = '#ffffff'; g.fillText('drive.ts', 296, 57);
-  g.fillStyle = '#9d9d9d'; g.fillText('×', 368, 57);
-  g.fillStyle = '#3178c6'; g.fillText('TS', 404, 57); g.fillStyle = '#9d9d9d'; g.fillText('Car.tsx', 428, 57);
-  g.font = `12px ${UI}`; g.fillStyle = '#a9a9a9'; g.fillText('src › game › vehicle › drive.ts › step', 272, 88);
+  g.fillStyle = '#181818'; g.fillRect(48, 34, SW - 48, 36);
+  g.fillStyle = '#1f1f1f'; g.fillRect(48, 34, 130, 36); g.fillStyle = '#0078d4'; g.fillRect(48, 34, 130, 2);
+  g.font = `13px ${UI}`; g.fillStyle = '#3178c6'; g.fillText('TS', 62, 57); g.fillStyle = '#ffffff'; g.fillText('drive.ts', 86, 57);
+  g.fillStyle = '#9d9d9d'; g.fillText('×', 158, 57);
+  g.fillStyle = '#3178c6'; g.fillText('TS', 194, 57); g.fillStyle = '#9d9d9d'; g.fillText('Car.tsx', 218, 57);
+  g.font = `12px ${UI}`; g.fillStyle = '#a9a9a9'; g.fillText('src › game › vehicle › drive.ts › step', 62, 88);
   g.fillStyle = '#0078d4'; g.fillRect(0, SH - 26, SW, 26);
   g.fillStyle = '#ffffff'; g.font = `12px ${UI}`;
   g.fillText('⎇ main', 12, SH - 8); g.fillText('⊗ 0  ⚠ 0', 90, SH - 8);
@@ -136,13 +128,13 @@ function vsChrome(g: CanvasRenderingContext2D) {
 function drawCode(chars: number, cursorOn: boolean) {
   const { g } = screen!;
   vsChrome(g);
-  g.font = `15px ${MONO}`;
-  let left = chars, y = 120, lastLine = 0;
-  for (let i = 0; i < CODE.length && left >= 0; i++, y += 24) {
-    const line = CODE[i].slice(0, Math.max(0, left)); left -= CODE[i].length + 1; lastLine = i;
-    if (left < 0) { g.fillStyle = '#282828'; g.fillRect(258, y - 17, SW - 258 - 90, 24); }
-    g.fillStyle = left < 0 ? '#cccccc' : '#6e7681'; g.textAlign = 'right'; g.fillText(String(i + 1), 300, y); g.textAlign = 'left';
-    let x = 320;
+  g.font = `21px ${MONO}`; // large enough to read on the laptop from behind the chair
+  let left = chars, y = 128;
+  for (let i = 0; i < CODE.length && left >= 0; i++, y += 34) {
+    const line = CODE[i].slice(0, Math.max(0, left)); left -= CODE[i].length + 1;
+    if (left < 0) { g.fillStyle = '#2a2d2e'; g.fillRect(48, y - 24, SW - 48, 34); }
+    g.fillStyle = left < 0 ? '#cccccc' : '#6e7681'; g.textAlign = 'right'; g.fillText(String(i + 1), 92, y); g.textAlign = 'left';
+    let x = 110;
     const comment = line.indexOf('//');
     const code = comment >= 0 ? line.slice(0, comment) : line;
     for (const part of code.split(/('[^']*'?)/)) {
@@ -157,11 +149,8 @@ function drawCode(chars: number, cursorOn: boolean) {
       }
     }
     if (comment >= 0) { g.fillStyle = '#6a9955'; const c = line.slice(comment); g.fillText(c, x, y); x += g.measureText(c).width; }
-    if (left < 0 && cursorOn) { g.fillStyle = '#aeafad'; g.fillRect(x + 1, y - 16, 2, 20); }
+    if (left < 0 && cursorOn) { g.fillStyle = '#aeafad'; g.fillRect(x + 1, y - 21, 2, 26); }
   }
-  // minimap: faint bars mirroring the typed lines
-  g.fillStyle = '#1f1f1f'; g.fillRect(SW - 90, 70, 90, SH - 96);
-  for (let i = 0; i <= lastLine; i++) { g.fillStyle = 'rgba(156,220,254,0.35)'; g.fillRect(SW - 80, 78 + i * 4, Math.min(70, CODE[i].length * 1.1), 2); }
   screen!.t.needsUpdate = true;
 }
 
@@ -211,6 +200,13 @@ export default function Home() {
   const windowMat = useMemo(() => new THREE.MeshStandardMaterial({ color: '#cfe3ee', emissive: '#bcd7e6', emissiveIntensity: 0.55, roughness: 0.1, metalness: 0.2 }), []);
   const ledMat = useMemo(() => new THREE.MeshStandardMaterial({ color: '#ffffff', emissive: '#7fb7ff', emissiveIntensity: 2.2 }), []);
   const cx = (X0 + X1) / 2, cz = (Z0 + Z1) / 2;
+  const stone = useMemo(() => new THREE.MeshStandardMaterial({ color: '#6f6a63', roughness: 0.9 }), []);
+  const frame = useMemo(() => new THREE.MeshStandardMaterial({ color: '#26282c', roughness: 0.5, metalness: 0.3 }), []);
+  const P = 0.08; // plinth stands proud of the wall
+  const plinth = [
+    [X1 - X0 + T + 2 * P, T + 2 * P, cx, Z1], [T + 2 * P, Z1 - Z0, X0, cz], [T + 2 * P, Z1 - Z0, X1, cz],
+    [DOOR.x0 - X0 + T / 2 + P, T + 2 * P, (X0 - T / 2 - P + DOOR.x0) / 2, Z0], [X1 - DOOR.x1 + T / 2 + P, T + 2 * P, (DOOR.x1 + X1 + T / 2 + P) / 2, Z0],
+  ] as const;
 
   const walls = [
     // [w, h, d, x, y, z]
@@ -251,7 +247,7 @@ export default function Home() {
         </group>
       ))}
       {/* house number + name plate by the door */}
-      <mesh position={[32.1, 2.1, Z0 - 0.17]} material={timber}><boxGeometry args={[1.2, 0.36, 0.04]} /></mesh>
+      <mesh position={[32.1, 2.1, Z0 - 0.17]} material={timber}><boxGeometry args={[1.0, 0.36, 0.04]} /></mesh>
       <Text font={FONT_UI} fontSize={0.16} color="#f7f5f0" position={[32.1, 2.1, Z0 - 0.2]} rotation-y={Math.PI} anchorX="center" anchorY="middle" letterSpacing={0.1}>CHIRAG</Text>
 
       {/* ---------- interior */}
@@ -309,11 +305,39 @@ export default function Home() {
         ))}
       </group>
 
-      {/* ---------- front yard: path, hedge with a gate gap, mailbox */}
+      {/* ---------- front path up to the gate, and the garden all round the house */}
       <mesh position={[30.1, 0.21, 73.5]} material={M.paving} receiveShadow><boxGeometry args={[2.2, 0.06, 13]} /></mesh>
-      {[[17, 12], [43.1, 12]].map(([x, w], i) => (
-        <mesh key={i} position={[x, 0.75, 67.8]} castShadow receiveShadow><boxGeometry args={[w, 1.1, 0.9]} /><meshStandardMaterial color="#4c6b3a" roughness={0.95} /></mesh>
+      <Backyard />
+
+      {/* ---------- facade: stone plinth, framed windows with sills, timber slat feature, entrance canopy + lamps, step */}
+      {plinth.map(([w, d, x, z], i) => <mesh key={i} position={[x, 0.24 + 0.22, z]} material={stone} castShadow receiveShadow><boxGeometry args={[w, 0.44, d]} /></mesh>)}
+      {FRAMES.map(([x, y, z, r, w, h], i) => (
+        <group key={i} position={[x, y, z]} rotation-y={r}>
+          {[[0, h / 2 + 0.04, w + 0.16, 0.08], [0, -h / 2 - 0.04, w + 0.16, 0.08]].map(([fy, , fw, fh], k) => <mesh key={k} position={[0, fy, 0.03]} material={frame}><boxGeometry args={[fw, fh, 0.06]} /></mesh>)}
+          {[-1, 1].map(sx => <mesh key={sx} position={[sx * (w / 2 + 0.04), 0, 0.03]} material={frame}><boxGeometry args={[0.08, h, 0.06]} /></mesh>)}
+          <mesh position={[0, 0, 0.02]} material={frame}><boxGeometry args={[0.04, h, 0.03]} /></mesh>
+          <mesh position={[0, -h / 2 - 0.1, 0.1]} material={stone} castShadow><boxGeometry args={[w + 0.3, 0.05, 0.2]} /></mesh>
+          {/* window box of flowers under the sill */}
+          <mesh position={[0, -h / 2 - 0.24, 0.12]} material={timber}><boxGeometry args={[w * 0.8, 0.18, 0.18]} /></mesh>
+          {Array.from({ length: 9 }, (_, j) => (
+            <mesh key={j} position={[(j / 8 - 0.5) * w * 0.72, -h / 2 - 0.12, 0.12 + (j % 2) * 0.04]}><icosahedronGeometry args={[0.05, 0]} /><meshStandardMaterial color={['#e63946', '#ffb703', '#ff6fae'][j % 3]} roughness={0.7} /></mesh>
+          ))}
+        </group>
       ))}
+      {Array.from({ length: 8 }, (_, i) => <mesh key={i} position={[27.55 + i * 0.15, 1.9, Z0 - 0.17]} material={timber} castShadow><boxGeometry args={[0.08, 3.1, 0.05]} /></mesh>)}
+      <group position={[(DOOR.x0 + DOOR.x1) / 2, 2.78, Z0 - 0.6]}>
+        <mesh material={M.concrete} castShadow receiveShadow><boxGeometry args={[3.4, 0.1, 1.2]} /></mesh>
+        <mesh position={[0, -0.055, 0]}><boxGeometry args={[3.2, 0.01, 1.0]} /><meshStandardMaterial color="#fff3d6" emissive="#ffd9a0" emissiveIntensity={0.6} /></mesh>
+      </group>
+      {[DOOR.x0 - 0.25, DOOR.x1 + 0.25].map(x => (
+        <group key={x} position={[x, 2.05, Z0 - 0.2]}>
+          <mesh><boxGeometry args={[0.14, 0.3, 0.1]} /><meshStandardMaterial color="#1b1c20" metalness={0.5} roughness={0.4} /></mesh>
+          <mesh position={[0, 0, -0.051]}><planeGeometry args={[0.09, 0.22]} /><meshStandardMaterial color="#fff3d6" emissive="#ffc978" emissiveIntensity={2.4} toneMapped={false} side={THREE.DoubleSide} /></mesh>
+        </group>
+      ))}
+      <pointLight position={[(DOOR.x0 + DOOR.x1) / 2, 2.5, Z0 - 0.7]} intensity={3} distance={5} decay={2} color="#ffcf8a" />
+      <mesh position={[(DOOR.x0 + DOOR.x1) / 2, 0.27, Z0 - 0.45]} material={stone} receiveShadow><boxGeometry args={[2.8, 0.06, 0.9]} /></mesh>
+      <mesh position={[(DOOR.x0 + DOOR.x1) / 2, 0.305, Z0 - 0.45]}><boxGeometry args={[1.2, 0.012, 0.6]} /><meshStandardMaterial color="#3a2a20" roughness={1} /></mesh>
 
       {/* ---------- colliders */}
       <RigidBody type="fixed" colliders={false}>
@@ -325,8 +349,6 @@ export default function Home() {
         <CuboidCollider args={[0.45, 0.4, 1.3]} position={[23.62, 0.64, 84]} />
         <CuboidCollider args={[0.35, 0.22, 0.63]} position={[25.3, 0.46, 84]} />
         <CuboidCollider args={[0.23, 0.25, 0.23]} position={[23.72, 0.49, 85.85]} />
-        <CuboidCollider args={[6, 0.55, 0.45]} position={[17, 0.75, 67.8]} />
-        <CuboidCollider args={[6, 0.55, 0.45]} position={[43.1, 0.75, 67.8]} />
       </RigidBody>
     </group>
   );

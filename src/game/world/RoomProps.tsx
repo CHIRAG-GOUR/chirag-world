@@ -1,9 +1,10 @@
 'use client';
 // Bedroom sports corner: a cricket bat leaning on the desk with a ball and an open kit bag beside it,
-// a red heavy bag hanging from the ceiling with red gloves hung beside it (boxing activity comes later).
+// a red heavy bag hanging from the ceiling with red gloves hung beside it (press E to box).
 import { useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { boxing, land, stepBag, PUNCH_HIT, PUNCH_LEN } from '../systems/boxing';
+import { boxing, stepBag, stepPunch } from '../systems/boxing';
+import { runtime } from '../player/runtime';
 import * as THREE from 'three';
 import { RoundedBox, Text } from '@react-three/drei';
 import { FONT_UI } from './Plaza';
@@ -129,30 +130,25 @@ function PunchingBag() {
   );
 }
 
-/** First-person gloves while boxing: guard up at the bottom of the view, jab out to the bag and back. */
-function FirstPersonGloves() {
+/** While boxing the gloves sit on Chirag's fists: each follows its hand bone, pointing wrist → knuckles. */
+function HandGloves() {
   const g = useRef<(THREE.Group | null)[]>([]);
-  const v = useMemo(() => new THREE.Vector3(), []);
-  useFrame(({ camera }, dt) => {
+  const tmp = useMemo(() => ({ a: new THREE.Vector3(), b: new THREE.Vector3(), z: new THREE.Vector3(0, 0, 1) }), []);
+  useFrame((_, dt) => {
+    stepPunch(Math.min(dt, 0.05));
     for (const side of [0, 1]) {
-      const o = g.current[side];
+      const o = g.current[side], hand = runtime.hands[side];
       if (!o) continue;
-      o.visible = boxing.active;
-      if (!boxing.active) continue;
-      const before = boxing.punchT[side];
-      const t = (boxing.punchT[side] = before + dt);
-      if (before < PUNCH_HIT && t >= PUNCH_HIT) land(side);
-      // out fast, back slower
-      const k = t < PUNCH_HIT ? t / PUNCH_HIT : t < PUNCH_LEN ? 1 - (t - PUNCH_HIT) / (PUNCH_LEN - PUNCH_HIT) : 0;
-      const e = k * k * (3 - 2 * k), sx = side ? 1 : -1;
-      const bob = Math.sin(performance.now() / 260 + side * 1.7) * 0.012 * (1 - e);
-      v.set(sx * (0.19 - 0.12 * e), -0.17 + 0.07 * e + bob, -0.5 - 0.55 * e);
-      o.position.copy(camera.position).add(v.applyQuaternion(camera.quaternion));
-      o.quaternion.copy(camera.quaternion);
-      o.rotateY(Math.PI); o.rotateZ(sx * (0.35 - 0.3 * e)); o.rotateX(-0.25 + 0.2 * e);
+      o.visible = boxing.active && !!hand;
+      if (!o.visible || !hand) continue;
+      const knuckle = hand.getObjectByName(side ? 'middle_01_r' : 'middle_01_l');
+      hand.getWorldPosition(tmp.a);
+      if (knuckle) knuckle.getWorldPosition(tmp.b); else tmp.b.copy(tmp.a).setY(tmp.a.y - 0.08);
+      o.position.copy(tmp.a);
+      o.quaternion.setFromUnitVectors(tmp.z, tmp.b.sub(tmp.a).normalize());
     }
   });
-  return <>{[0, 1].map(s => <group key={s} ref={el => { g.current[s] = el; }} visible={false}><BoxingGlove position={[0, -0.05, 0]} ry={0} flip={s ? 1 : -1} /></group>)}</>;
+  return <>{[0, 1].map(s => <group key={s} ref={el => { g.current[s] = el; }} visible={false}><BoxingGlove position={[0, -0.055, 0.03]} ry={0} flip={s ? -1 : 1} /></group>)}</>;
 }
 
 function BoxingGlove({ position, ry, flip = 1 }: { position: [number, number, number]; ry: number; flip?: 1 | -1 }) {
@@ -184,7 +180,7 @@ export default function RoomProps() {
   return (
     <group>
       <Mailbox />
-      <FirstPersonGloves />
+      <HandGloves />
       <CricketBat />
       <CricketBall position={[31.45, FLOOR + 0.036, 90.78]} />
       <KitBag />

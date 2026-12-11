@@ -14,7 +14,7 @@ export function openInteractable(id: string) {
   if (id === 'arcade') { toggleGaming(); return; }
   if (id === 'boxing') { if (!boxing.active) useProgress.getState().markInteracted(id); toggleBoxing(); return; }
   if (it.kind === 'action') {
-    if (id === 'desk' && runtime.seated) { runtime.seated = false; runtime.teleport = HOME.standUp.clone(); runtime.cameraDistance = 4.2; }
+    if (id === 'desk' && runtime.seated) { runtime.seated = false; runtime.standT = 0; runtime.cameraDistance = 4.2; }
     useProgress.getState().markInteracted(id);
     return;
   }
