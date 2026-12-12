@@ -229,6 +229,13 @@ def _key_typing(arm, name, frames=48, fps=30):
     return {"loop": True, "seconds": round(frames / fps, 4), "speed": 0.0}
 
 
+# Bike steering head relative to the rider's root (bike.glb Steer node, rider at Bike.tsx SEAT), Blender axes:
+# forward -Y, up Z. The axis is raked back 0.333 rad; a positive angle turns the bars to his left.
+STEER_PIVOT = Vector((0.0, -0.74, 1.005))
+STEER_AXIS = Vector((0.0, math.sin(0.333), math.cos(0.333)))
+RIDE_LOCK = {"ride_l": 0.5, "ride_r": -0.5}  # must match BAR_LOCK in Bike.tsx
+
+
 def bake_seated(arm):
     """'sit' = desk chair, hands on keyboard; 'drive' = car seat, hands on wheel; 'ride' = astride the motorcycle,
     feet on the pegs, hands on the grips; 'ride_stop' = same with the left foot down on the road. Faces -Y."""
@@ -240,6 +247,8 @@ def bake_seated(arm):
         ("drive", 0.0, 0.42, 0.20, 0.20, -0.22),
         ("ride", 0.0, 0.50, 0.12, 0.33, 0.24),
         ("ride_stop", 0.0, 0.50, 0.12, 0.33, 0.14),
+        ("ride_l", 0.0, 0.50, 0.12, 0.33, 0.24),   # bars at full left lock (the game blends by bar angle)
+        ("ride_r", 0.0, 0.50, 0.12, 0.33, 0.24),
     ):
         bpy.ops.object.mode_set(mode="POSE")
         _reset(arm)
@@ -269,6 +278,8 @@ def bake_seated(arm):
         for s, sx in (("l", 1), ("r", -1)):
             sh = mw @ pbs[f"upperarm_{s}"].head
             target = Vector((sx * hand_w, chest.y - hand_fwd, sh.z - 0.42 + hand_h))
+            if name in RIDE_LOCK:  # grips swing round the raked steering axis of the bike
+                target = STEER_PIVOT + Matrix.Rotation(RIDE_LOCK[name], 3, STEER_AXIS) @ (target - STEER_PIVOT)
             # two-bone solve in the plane containing shoulder, target and a downward/outward elbow hint
             L1 = pbs[f"upperarm_{s}"].length
             L2 = pbs[f"lowerarm_{s}"].length
@@ -294,6 +305,9 @@ def bake_seated(arm):
                 _bend(arm, f"thumb_02_{s}", Vector((1, 0, 0)), 0.5)
         # sit: eyes down on the laptop screen in front of him (not the TV above it)
         _bend(arm, "head", Vector((1, 0, 0)), -0.32 if name == "sit" else 0.2 if name.startswith("ride") else 0.05)
+        if name in RIDE_LOCK:  # look and turn the shoulders a little into the turn
+            _bend(arm, "head", Vector((0, 0, 1)), RIDE_LOCK[name] * 0.45)
+            _bend(arm, "spine_03", Vector((0, 0, 1)), RIDE_LOCK[name] * 0.15)
         if name == "sit":
             out[name] = _key_typing(arm, name)
         else:

@@ -10,7 +10,7 @@ import { useFrame } from '@react-three/fiber';
 import { useGLTF, useKeyboardControls } from '@react-three/drei';
 import { RigidBody, CuboidCollider, useRapier, type RapierRigidBody } from '@react-three/rapier';
 import type { Collider, KinematicCharacterController } from '@dimforge/rapier3d-compat';
-import { runtime } from '../player/runtime';
+import { runtime, BAR_LOCK } from '../player/runtime';
 import { touch } from '../player/touch';
 import { useSession } from '../state/stores';
 import type { Controls } from '../player/Player';
@@ -167,6 +167,8 @@ export default function Bike() {
     g.position.set(nx, S.y - HALF.y, nz);
     g.quaternion.copy(S.q).multiply(S.qr).multiply(S.qp);
     bike.position.set(nx, S.y - HALF.y, nz);
+    // GTA-style bars: full lock at walking pace, still a clear turn at speed (s.steer already ramps smoothly)
+    bike.bar = s.steer * BAR_LOCK / (1 + v * 0.06);
     bike.yaw = yaw; bike.speed = s.fwd; bike.steer = s.steer; bike.lean = S.lean;
     bike.rpm = s.rpm; bike.gear = s.gear; bike.throttle = input.throttle; bike.brake = input.brake; bike.handbrake = input.rear; bike.slip = 0;
 
@@ -183,8 +185,7 @@ export default function Bike() {
     if (P) {
       P.front.rotation.x = P.frontBase + S.spin;
       P.rear.rotation.x = S.spin;
-      // the Steer node's local y is the raked steering axis; big bar angles only at walking pace
-      P.steer.quaternion.copy(P.steerBase).multiply(S.qs.setFromAxisAngle(UP, s.steer * (0.45 / (1 + v * 0.25))));
+      P.steer.quaternion.copy(P.steerBase).multiply(S.qs.setFromAxisAngle(UP, bike.bar)); // Steer's local y is the raked steering axis
       P.stand.visible = !riding && v < 0.2;
       if (P.lamp) P.lamp.emissiveIntensity = riding ? 3 : 0.6;
       if (P.tail) P.tail.emissiveIntensity = riding ? (input.brake > 0.05 || input.rear ? 5 : 1.6) : 0.4;

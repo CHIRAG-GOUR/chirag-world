@@ -93,5 +93,15 @@
   "loop": false,
   "seconds": 0.0,
   "speed": 0.0
+ },
+ "ride_l": {
+  "loop": false,
+  "seconds": 0.0,
+  "speed": 0.0
+ },
+ "ride_r": {
+  "loop": false,
+  "seconds": 0.0,
+  "speed": 0.0
  }
 }

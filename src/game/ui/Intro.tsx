@@ -2,6 +2,7 @@
 // Scroll-driven intro story. A tall invisible scroller sets runtime.intro.target; IntroCamera smooths it into
 // runtime.intro.p and flies the camera along introPath; this overlay reads the same smoothed value every frame
 // and writes CSS variables (--v visibility, --l progress), so text, camera and the iris wipe never drift apart.
+import { lockPointer } from '../camera/pointerLock';
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { Compass, Briefcase, ChevronDown, ArrowRight, Volume2, VolumeX } from 'lucide-react';
 import { setIntro, unlockAudio, audioRunning } from '../audio/soundscape';
@@ -55,6 +56,7 @@ function begin(mode: 'explorer' | 'recruiter') {
   const s = useSession.getState();
   s.setMode(mode);
   s.setPhase('playing');
+  if (mode === 'explorer') lockPointer(); // mouse-look straight away, cursor hidden until Esc
   // explorer: fly down to the player (skippable via settings); recruiter: stay cinematic
   runtime.inputEnabled = mode === 'recruiter' || useSettings.getState().skipIntro;
   if (mode === 'recruiter') useSettings.getState().set({ cameraMode: 'cinematic' });

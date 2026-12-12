@@ -12,6 +12,9 @@ export const GAIT = { ...FOOT_GAIT };
 /** Trial switch (Settings → AutoWalker gait); swaps the speeds in place so every reader sees them next frame. */
 export const setGait = (autoWalker: boolean) => Object.assign(GAIT, autoWalker ? FOOT_GAIT : MOCAP_GAIT);
 
+/** Full handlebar lock (rad); the rider's baked ride_l / ride_r poses grip the bars at ± this (anims.py RIDE_LOCK). */
+export const BAR_LOCK = 0.5;
+
 export const HOME = {
   chair: new THREE.Vector3(30, 0, 90.6), // seated at the desk, facing the south wall (+Z)
   standUp: new THREE.Vector3(30, 1.3, 88.6),
@@ -53,7 +56,7 @@ export const runtime = {
   bikeNear: false,
   rider: null as THREE.Object3D | null, // Chirag's drawn body: the bike seats it on the saddle while riding
   bike: {
-    position: HOME.bikeSpot.clone(), yaw: Math.PI / 2, speed: 0, steer: 0, lean: 0,
+    position: HOME.bikeSpot.clone(), yaw: Math.PI / 2, speed: 0, steer: 0, lean: 0, bar: 0, // bar: drawn handlebar angle (rad, left +)
     rpm: 1000, gear: 1, throttle: 0, brake: 0, handbrake: false, slip: 0,
   },
   car: {

@@ -1,5 +1,6 @@
 'use client';
 // Global hotkeys: E interact · Tab map · M minimap · C camera mode · Esc pause/close.
+import { lockPointer } from '../camera/pointerLock';
 import { useEffect } from 'react';
 import { useProgress, useSession, useSettings, type CameraMode } from '../state/stores';
 import { interactableById } from '../data/interactables';
@@ -61,6 +62,8 @@ export function useHotkeys() {
       if (s.phase !== 'playing') return;
       const target = e.target as HTMLElement | null;
       if (target && (target.tagName === 'INPUT' || target.tagName === 'SELECT' || target.tagName === 'TEXTAREA')) return;
+      // any key while playing re-engages mouse-look (Esc is the way out, so it never re-locks)
+      if (e.code !== 'Escape' && !s.panel && !boxing.active && !runtime.gaming) lockPointer();
       switch (e.code) {
         case 'KeyE':
           if (!s.panel && s.nearest) openInteractable(s.nearest);
@@ -94,7 +97,8 @@ export function useHotkeys() {
     const onLock = () => {
       const locked = !!document.pointerLockElement;
       const s = useSession.getState();
-      if (wasLocked && !locked && s.phase === 'playing' && !s.panel) s.openPanel({ type: 'pause' });
+      // boxing and the arcade release the lock on purpose: that is not a pause
+      if (wasLocked && !locked && s.phase === 'playing' && !s.panel && !boxing.active && !runtime.gaming) s.openPanel({ type: 'pause' });
       wasLocked = locked;
     };
     window.addEventListener('keydown', onKey);

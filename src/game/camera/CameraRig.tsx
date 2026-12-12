@@ -1,5 +1,6 @@
 'use client';
 // Third-person / cinematic camera with obstruction handling; chase camera in the car.
+import { lockPointer } from './pointerLock';
 import { useEffect, useRef } from 'react';
 import * as THREE from 'three';
 import { useFrame, useThree } from '@react-three/fiber';
@@ -48,10 +49,7 @@ export default function CameraRig() {
     const onDown = (e: MouseEvent) => {
       const s = useSession.getState();
       if (s.phase !== 'playing' || s.panel) return;
-      if (e.button === 0 && document.pointerLockElement !== el) {
-        // request pointer lock; if the browser refuses (iframes, etc.) dragging still works
-        try { const r = el.requestPointerLock?.() as unknown; if (r instanceof Promise) r.catch(() => {}); } catch { /* ignore */ }
-      }
+      if (e.button === 0) lockPointer(); // if the browser refuses (iframes, etc.) dragging still works
       dragging.current = true;
     };
     const onUp = () => { dragging.current = false; };

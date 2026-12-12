@@ -1,6 +1,7 @@
 'use client';
 /* eslint-disable @next/next/no-img-element -- in-game panels show fixed captures; next/image adds nothing here */
 // Modal panels: interactable content, full map, pause + settings.
+import { lockPointer } from '../camera/pointerLock';
 import { useEffect, useRef, useState } from 'react';
 import { X, FolderGit2, GraduationCap, Briefcase, MapPinned, Flag, Info, Settings2, Play, RotateCcw, Compass, CheckCircle2, Circle, ArrowUpRight, Mail } from 'lucide-react';
 import { ContactContent, ContactLinks, ImpactRow } from './Contact';
@@ -308,7 +309,7 @@ export default function Panels() {
     return (
       <Shell title="Paused" icon={<Play size={16} />}>
         <div className="grid gap-2">
-          <button className="btn btn-primary justify-center" onClick={() => useSession.getState().closePanel()}><Play size={16} /> Resume</button>
+          <button className="btn btn-primary justify-center" onClick={() => { useSession.getState().closePanel(); lockPointer(); }}><Play size={16} /> Resume</button>
           <button className="btn justify-center" onClick={() => open({ type: 'map' })}><MapPinned size={16} /> City map</button>
           <button className="btn justify-center" onClick={() => open({ type: 'settings' })}><Settings2 size={16} /> Settings</button>
           <button className="btn justify-center" onClick={() => { useSession.getState().setMode('recruiter'); useSession.getState().closePanel(); }}><Briefcase size={16} /> Recruiter tour</button>

@@ -9,7 +9,7 @@ import { useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
 import { useGLTF } from '@react-three/drei';
-import { runtime, STAND_RATE, GAIT } from './runtime';
+import { runtime, STAND_RATE, GAIT, BAR_LOCK } from './runtime';
 import { boxing, type PunchClip } from '../systems/boxing';
 import CLIPS from './chiragClips.json';
 
@@ -175,7 +175,10 @@ export default function CharacterGLB() {
     // ---- riding / getting up from the chair / boxing guard and punches / seated
     if (runtime.driving && runtime.vehicle === 'bike') {
       const stopped = 1 - smooth(0.4, 1.6, Math.abs(runtime.bike.speed)); // left foot down at a standstill
-      target.ride = 1 - stopped; target.ride_stop = stopped;
+      // hands follow the bars: blend toward the baked full-lock pose by the drawn bar angle
+      const turn = THREE.MathUtils.clamp(runtime.bike.bar / BAR_LOCK, -1, 1), tw = Math.abs(turn);
+      target.ride = (1 - stopped) * (1 - tw); target.ride_stop = stopped * (1 - tw);
+      if (tw > 1e-3) target[turn > 0 ? 'ride_l' : 'ride_r'] = tw;
     } else if (runtime.standT >= 0) {
       target.sit_exit = 1;
       s.t.sit_exit = runtime.standT * STAND_RATE;
@@ -240,7 +243,7 @@ export default function CharacterGLB() {
     let total = 0;
     for (const n of names) {
       const cur = s.w[n] ?? 0, tgt = target[n] ?? 0;
-      const rate = n.startsWith('box_') ? 22 : tgt > cur ? 9 : 6;   // punches snap in; otherwise fade in a touch faster than out
+      const rate = n.startsWith('box_') || n === 'ride_l' || n === 'ride_r' ? 22 : tgt > cur ? 9 : 6;   // punches snap in; otherwise fade in a touch faster than out
       s.w[n] = cur + (tgt - cur) * Math.min(1, rate * dt);
       total += s.w[n];
     }
