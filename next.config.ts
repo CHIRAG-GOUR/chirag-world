@@ -6,7 +6,7 @@ const nextConfig: NextConfig = {
   // public/ files aren't content-hashed: short fresh window, then serve from cache while revalidating
   async headers() {
     const cache = [{ key: 'Cache-Control', value: 'public, max-age=3600, stale-while-revalidate=604800' }];
-    return ['models', 'posters', 'projects', 'fonts'].map((d) => ({ source: `/${d}/:path*`, headers: cache }));
+    return ['models', 'posters', 'projects', 'fonts', 'draco'].map((d) => ({ source: `/${d}/:path*`, headers: cache }));
   },
   partialPrefetching: true,
   turbopack: {

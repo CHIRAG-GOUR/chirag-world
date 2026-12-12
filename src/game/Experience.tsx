@@ -1,5 +1,6 @@
 'use client';
 // The 3D scene: renderer, physics world, city, player, camera and frame systems.
+import './draco'; // must run before the model modules below start their preloads
 import { Suspense, useEffect, useRef } from 'react';
 import * as THREE from 'three';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
