@@ -172,7 +172,8 @@ def frame_to(p0, p1):
 
 
 def lathe(name, profile, material, p0, p1, segs=32, parent=None, arc=(0.0, TAU), cap=True):
-    """Revolve `profile` [(radius, t)] round the axis p0 -> p1, t in metres from p0."""
+    """Revolve `profile` [(radius, t)] round the axis p0 -> p1, t in metres from p0.
+    For an axis along +X, angle 0 points down (-Z), pi/2 to the rear (+Y), pi up, 3pi/2 forward."""
     bm = bmesh.new()
     mw = frame_to(Vector(p0), Vector(p1))
     full = abs(arc[1] - arc[0] - TAU) < 1e-6
@@ -323,7 +324,7 @@ def wheel(name, y, r_out, rim_r, width, parent, front):
         groove = 0.004 if i in (9, 15) else 0.0  # two tread grooves round the crown
         prof.append((rim_r + (rr - rim_r) * (0.15 + 0.85 * (math.cos(a) ** 0.6 if math.cos(a) > 0 else 0)) - groove, 0.5 + hw * math.sin(a)))
     prof = [(rim_r - 0.004, 0.5 - hw * 0.8)] + prof + [(rim_r - 0.004, 0.5 + hw * 0.8)]
-    lathe(f"{name}_Tyre", prof, "tyre", a0, a1, 72, w)
+    lathe(f"{name}_Tyre", prof, "tyre", a0, a1, 72, w, cap=False)  # open centre: spokes and rim show through
     # rim: polished channel with raised lips
     rp = [(rim_r - 0.022, 0.5 - hw * 0.62), (rim_r + 0.006, 0.5 - hw * 0.66), (rim_r + 0.004, 0.5 - hw * 0.5),
           (rim_r - 0.01, 0.5 - hw * 0.3), (rim_r - 0.014, 0.5), (rim_r - 0.01, 0.5 + hw * 0.3),
@@ -352,7 +353,7 @@ def wheel(name, y, r_out, rim_r, width, parent, front):
     # brake disc (right side, -x) with drilled holes, and on the rear a sprocket on the left
     dr = 0.155 if front else 0.125
     dx = -0.075 if front else -0.07
-    lathe(f"{name}_Disc", [(dr * 0.7, 0.5 + dx - 0.0025), (dr, 0.5 + dx - 0.0025), (dr, 0.5 + dx + 0.0025), (dr * 0.7, 0.5 + dx + 0.0025)], "disc", a0, a1, 64, w)
+    lathe(f"{name}_Disc", [(dr * 0.7, 0.5 + dx - 0.0025), (dr, 0.5 + dx - 0.0025), (dr, 0.5 + dx + 0.0025), (dr * 0.7, 0.5 + dx + 0.0025), (dr * 0.7, 0.5 + dx - 0.0025)], "disc", a0, a1, 64, w, cap=False)
     for k in range(6):  # floating-disc carrier arms
         ang = TAU * k / 6
         tube(f"{name}_Arm{k}", hub + Vector((dx, math.cos(ang) * 0.04, math.sin(ang) * 0.04)), hub + Vector((dx, math.cos(ang) * dr * 0.72, math.sin(ang) * dr * 0.72)), 0.006, "alu", w, 8)
@@ -402,7 +403,7 @@ for s, h in ((FORK_L + 0.005, 0.03), (FORK_L - 0.12, 0.035)):
 rbox("Caliper_F", (0.032, 0.09, 0.055), fork_pt(0.05, -0.1) + Vector((0.02, 0.1, 0.07)), "gloss", 0.01, rot=(0.6, 0, 0), parent=steer)
 # front mudguard: short black blade
 lathe("Fender_F", [(0.365, -0.065), (0.372, -0.05), (0.375, 0.0), (0.372, 0.05), (0.365, 0.065)], "gloss",
-      AXLE_F, AXLE_F + Vector((1, 0, 0)), 48, steer, arc=(0.25 * math.pi, 1.05 * math.pi), cap=False)
+      AXLE_F, AXLE_F + Vector((1, 0, 0)), 48, steer, arc=(0.85 * math.pi, 1.5 * math.pi), cap=False)
 for side in (-1, 1):
     pipe(f"FenderStay_{side}", [fork_pt(0.0, side * 0.075), fork_pt(0.0, side * 0.075) + Vector((0, -0.06, 0.29)), fork_pt(0.0, side * 0.075) + Vector((0, -0.2, 0.25))], 0.005, "black", steer)
 # headlamp: chrome bucket, glass, reflector, LED ring; ears to the bottom clamp; amber indicators
@@ -642,7 +643,7 @@ for side in (-1, 1):
 # rear mudguard, tail lamp, plate holder, rear indicators, grab rail
 AXLE_R = Vector((0, RA, RR))
 lathe("Fender_R", [(0.37, -0.085), (0.378, -0.07), (0.382, 0.0), (0.378, 0.07), (0.37, 0.085)], "gloss",
-      AXLE_R, AXLE_R + Vector((1, 0, 0)), 48, root, arc=(-0.12 * math.pi, 0.62 * math.pi), cap=False)
+      AXLE_R, AXLE_R + Vector((1, 0, 0)), 48, root, arc=(0.42 * math.pi, 1.12 * math.pi), cap=False)
 TL = Vector((0, 1.02, 0.78))
 lathe("TailLamp", [(0.0, 0.0), (0.04, 0.0), (0.045, 0.02), (0.04, 0.04), (0.0, 0.042)], "tail", TL, TL + Vector((0, 1, 0)), 24, root)
 lathe("TailLampBody", [(0.0, -0.05), (0.03, -0.05), (0.046, -0.01), (0.046, 0.0)], "black", TL, TL + Vector((0, 1, 0)), 24, root)

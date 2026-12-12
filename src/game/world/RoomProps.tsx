@@ -13,33 +13,131 @@ import { CuboidCollider, RigidBody } from '@react-three/rapier';
 const FLOOR = 0.24, CEILING = 3.6;
 const RED = '#c4161c';
 
-/** Grained English-willow blade face with a black / red / gold sticker band (no brand wordmark). */
+const PURPLE = '#6d3fc0';
+const BLADE = { W: 0.108, L: 0.56 }; // blade width and length (m); toe at y = 0, face towards +z
+
+/** Willow face with grain and an original purple / black / silver sticker (CHIRAG, no maker names). */
 function bladeTexture() {
-  const c = document.createElement('canvas'); c.width = 128; c.height = 512;
+  const c = document.createElement('canvas'); c.width = 256; c.height = 1024; // top of canvas = shoulder end
   const g = c.getContext('2d')!;
-  g.fillStyle = '#e9cf98'; g.fillRect(0, 0, 128, 512);
-  for (let x = 6; x < 128; x += 9 + Math.random() * 5) { g.fillStyle = 'rgba(150,105,50,0.22)'; g.fillRect(x, 0, 1.5, 512); }
-  g.fillStyle = '#0c0c0c'; g.fillRect(0, 70, 128, 250);
-  g.fillStyle = RED; g.beginPath(); g.moveTo(0, 120); g.lineTo(128, 80); g.lineTo(128, 140); g.lineTo(0, 200); g.fill();
-  g.fillStyle = '#d4a63a'; g.fillRect(0, 214, 128, 6); g.fillRect(0, 300, 128, 4);
-  g.fillStyle = RED; g.fillRect(14, 240, 100, 40);
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  g.fillStyle = '#ecd9b0'; g.fillRect(0, 0, 256, 1024);
+  for (let x = 8; x < 256; x += 14 + Math.random() * 8) { g.fillStyle = 'rgba(160,120,70,0.18)'; g.fillRect(x, 0, 2, 1024); }
+  const y0 = 110, y1 = 600; // sticker band
+  g.fillStyle = '#e9eaee'; g.fillRect(0, y0, 256, y1 - y0);
+  g.fillStyle = '#121214';
+  g.beginPath(); g.moveTo(0, y0); g.lineTo(256, y0); g.lineTo(256, y0 + 120); g.lineTo(0, y0 + 260); g.fill();
+  g.beginPath(); g.moveTo(0, y1 - 150); g.lineTo(256, y1 - 260); g.lineTo(256, y1); g.lineTo(0, y1); g.fill();
+  g.fillStyle = PURPLE;
+  g.beginPath(); g.moveTo(0, y0 + 230); g.lineTo(70, y0 + 190); g.lineTo(40, y1 - 90); g.lineTo(0, y1 - 60); g.fill();
+  g.beginPath(); g.moveTo(256, y0 + 100); g.lineTo(200, y0 + 170); g.lineTo(230, y1 - 200); g.lineTo(256, y1 - 240); g.fill();
+  // big silver block letters reading up the blade, black outline
+  g.save(); g.translate(128, (y0 + y1) / 2); g.rotate(-Math.PI / 2);
+  g.font = '900 118px Arial Black, Impact, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.lineWidth = 14; g.strokeStyle = '#0b0b0c'; g.strokeText('CHIRAG', 0, 4);
+  const grad = g.createLinearGradient(0, -60, 0, 60); grad.addColorStop(0, '#ffffff'); grad.addColorStop(0.5, '#b9bcc4'); grad.addColorStop(1, '#f4f4f6');
+  g.fillStyle = grad; g.fillText('CHIRAG', 0, 4);
+  g.restore();
+  // small label strip under the sticker
+  g.fillStyle = '#121214'; g.fillRect(40, y1 + 10, 176, 40);
+  g.fillStyle = PURPLE; g.fillRect(40, y1 + 10, 10, 40);
+  g.fillStyle = '#e9eaee'; g.font = 'bold 22px Arial, sans-serif'; g.textAlign = 'center'; g.fillText('STRIKER', 133, y1 + 38);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
   return t;
 }
 
+/** Blade lofted from cross-sections: flat face, edges, and a back spine deepest at the sweet spot; rounded toe and shoulders. */
+function bladeGeometry() {
+  const { W, L } = BLADE, RINGS = 28, P = 16;
+  const back: number[] = [], face: number[] = [], faceUv: number[] = [], bIdx: number[] = [], fIdx: number[] = [];
+  const half: number[] = [];
+  for (let i = 0; i <= RINGS; i++) {
+    const t = i / RINGS, y = t * L;
+    const shoulder = t > 0.86 ? Math.sqrt(Math.max(0, 1 - ((t - 0.86) / 0.14) ** 2)) * 0.75 + 0.25 : 1;
+    const toe = t < 0.05 ? 0.9 + 0.1 * Math.sin((t / 0.05) * Math.PI / 2) : 1;
+    const w = (W / 2) * toe * (0.35 + 0.65 * shoulder); half.push(w);
+    const edge = (0.037 - 0.01 * t) * toe * (0.5 + 0.5 * shoulder);
+    const spine = (0.03 + 0.033 * Math.exp(-(((t - 0.3) / 0.28) ** 2))) * toe * (0.45 + 0.55 * shoulder);
+    for (let k = 0; k < P; k++) {
+      const a = k / (P - 1), sn = Math.sin(Math.PI * a);
+      back.push(w * Math.cos(Math.PI * a), y, -(edge * 0.55 + (edge * 0.45) * Math.sqrt(sn) + (spine - edge) * sn ** 2.4));
+    }
+    face.push(w, y, 0, -w, y, 0);
+    faceUv.push(0.5 + w / W, t, 0.5 - w / W, t);
+  }
+  // close the edges back onto the face corners: first/last back points share x with the face corners
+  for (let i = 0; i < RINGS; i++) {
+    for (let k = 0; k < P - 1; k++) { const a = i * P + k, b = a + P; bIdx.push(a, b, a + 1, a + 1, b, b + 1); }
+    const a = i * 2, b = a + 2; fIdx.push(a, a + 1, b, a + 1, b + 1, b);
+  }
+  const join = (pts: number[], idx: number[], uv?: number[]) => {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
+    if (uv) g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    g.setIndex(idx); g.computeVertexNormals();
+    return g;
+  };
+  // side walls: face corner → first/last back point, per ring
+  const side: number[] = [], sIdx: number[] = [];
+  for (let i = 0; i <= RINGS; i++) {
+    const w = half[i], y = (i / RINGS) * BLADE.L, r = back.slice(i * P * 3, i * P * 3 + 3), l = back.slice((i * P + P - 1) * 3, (i * P + P) * 3);
+    side.push(w, y, 0, ...r, -w, y, 0, ...l);
+  }
+  for (let i = 0; i < RINGS; i++) { const a = i * 4, b = a + 4; sIdx.push(a, a + 1, b, a + 1, b + 1, b, a + 2, b + 2, a + 3, a + 3, b + 2, b + 3); }
+  // toe and shoulder caps (fans over the last ring)
+  const cap = (i: number, flip: boolean) => {
+    const ring = back.slice(i * P * 3, (i + 1) * P * 3), y = (i / RINGS) * BLADE.L;
+    const pts = [0, y, -0.01, half[i], y, 0, ...ring, -half[i], y, 0], idx: number[] = [];
+    for (let k = 1; k < P + 2; k++) idx.push(...(flip ? [0, k + 1, k] : [0, k, k + 1]));
+    return join(pts, idx);
+  };
+  return { back: join(back, bIdx), face: join(face, fIdx, faceUv), side: join(side, sIdx), toe: cap(0, false), top: cap(RINGS, true) };
+}
+
+/** Grip ribbing: purple with darker spiral bands. */
+function gripTexture() {
+  const c = document.createElement('canvas'); c.width = 64; c.height = 256;
+  const g = c.getContext('2d')!;
+  g.fillStyle = PURPLE; g.fillRect(0, 0, 64, 256);
+  g.strokeStyle = 'rgba(40,10,80,0.45)'; g.lineWidth = 3;
+  for (let y = -64; y < 320; y += 12) { g.beginPath(); g.moveTo(0, y); g.lineTo(64, y + 24); g.stroke(); }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(1, 2);
+  return t;
+}
+
+/** Full-size bat (blade 0.56 m + handle 0.3 m), toe at the group origin, face towards +z. */
+export function CricketBatModel() {
+  const parts = useMemo(() => {
+    if (typeof document === 'undefined') return null;
+    const willow = new THREE.MeshStandardMaterial({ color: '#e6cf9f', roughness: 0.55 });
+    return {
+      geo: bladeGeometry(), willow,
+      face: new THREE.MeshStandardMaterial({ map: bladeTexture(), roughness: 0.5, side: THREE.DoubleSide }),
+      grip: new THREE.MeshStandardMaterial({ map: gripTexture(), roughness: 0.85 }),
+    };
+  }, []);
+  if (!parts) return null;
+  const { geo, willow, face, grip } = parts, L = BLADE.L;
+  return (
+    <group>
+      <mesh geometry={geo.back} material={willow} castShadow />
+      <mesh geometry={geo.side} material={willow} />
+      <mesh geometry={geo.toe} material={willow} />
+      <mesh geometry={geo.top} material={willow} />
+      <mesh geometry={geo.face} material={face} />
+      {/* splice tapering into the cane handle */}
+      <mesh position={[0, L + 0.03, -0.014]} material={willow}><cylinderGeometry args={[0.018, 0.026, 0.08, 16]} /></mesh>
+      <mesh position={[0, L + 0.075, -0.014]}><cylinderGeometry args={[0.0175, 0.0175, 0.02, 16]} /><meshStandardMaterial color="#1a1a1a" roughness={0.9} /></mesh>
+      <mesh position={[0, L + 0.215, -0.014]} material={grip} castShadow><cylinderGeometry args={[0.0195, 0.019, 0.27, 20]} /></mesh>
+      <mesh position={[0, L + 0.35, -0.014]} material={grip}><sphereGeometry args={[0.0195, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2]} /></mesh>
+    </group>
+  );
+}
+
 function CricketBat() {
-  const face = useMemo(() => (typeof document === 'undefined' ? null : bladeTexture()), []);
-  const willow = useMemo(() => new THREE.MeshStandardMaterial({ color: '#e9cf98', roughness: 0.6 }), []);
   return (
     // standing on its toe beside the desk, face out, handle leaning back onto the desk top edge
     <group position={[31.22, FLOOR, 91.1]} rotation-y={Math.PI / 2}>
-      <group rotation-x={-0.15}>
-        <RoundedBox args={[0.108, 0.56, 0.05]} radius={0.015} position={[0, 0.28, 0]} material={willow} castShadow />
-        <mesh position={[0, 0.28, 0.0255]}><planeGeometry args={[0.1, 0.55]} /><meshStandardMaterial map={face} roughness={0.6} /></mesh>
-        <mesh position={[0, 0.6, 0]}><cylinderGeometry args={[0.02, 0.04, 0.08, 12]} /><meshStandardMaterial color="#e9cf98" roughness={0.6} /></mesh>
-        <mesh position={[0, 0.79, 0]} castShadow><cylinderGeometry args={[0.018, 0.018, 0.3, 14]} /><meshStandardMaterial color="#111111" roughness={0.9} /></mesh>
-        {[0.69, 0.75, 0.81, 0.87].map(y => <mesh key={y} position={[0, y, 0]}><torusGeometry args={[0.0185, 0.003, 6, 16]} /><meshStandardMaterial color={RED} roughness={0.8} /></mesh>)}
-      </group>
+      <group rotation-x={-0.15}><CricketBatModel /></group>
     </group>
   );
 }

@@ -17,7 +17,7 @@ import type { Controls } from '../player/Player';
 import { newBike, step } from './bikeDrive';
 import { pop } from '../audio/soundscape';
 
-const BIKE_URL = '/models/bike.glb';
+const BIKE_URL = '/models/bike.glb?v=2'; // bump ?v= whenever bike.glb changes: /models is browser-cached
 const HALF = { x: 0.32, y: 0.55, z: 1.05 };
 const R = 0.33; // wheel radius (m)
 export const SEAT = { y: -0.005, z: -0.24 }; // rider root offset so his hips sit on the saddle

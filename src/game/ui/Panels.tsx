@@ -277,6 +277,7 @@ function SettingsContent() {
       <label className="flex items-center justify-between">Invert Y<input type="checkbox" checked={s.invertY} onChange={e => s.set({ invertY: e.target.checked })} className="h-4 w-4 accent-[#c2410c]" /></label>
       <label className="flex items-center justify-between">Reduce motion (shortens the intro, calmer camera)<input type="checkbox" checked={s.reducedMotion} onChange={e => s.set({ reducedMotion: e.target.checked })} className="h-4 w-4 accent-[#c2410c]" /></label>
       <label className="flex items-center justify-between">Skip intro next time<input type="checkbox" checked={s.skipIntro} onChange={e => s.set({ skipIntro: e.target.checked })} className="h-4 w-4 accent-[#c2410c]" /></label>
+      <label className="flex items-center justify-between">AutoWalker gait (trial: walk/run speed from the planted foot)<input type="checkbox" checked={s.autoWalker} onChange={e => s.set({ autoWalker: e.target.checked })} className="h-4 w-4 accent-[#c2410c]" /></label>
       <label className="flex items-center justify-between">Show minimap<input type="checkbox" checked={s.minimap} onChange={e => s.set({ minimap: e.target.checked })} className="h-4 w-4 accent-[#c2410c]" /></label>
       <fieldset>
         <legend className="mb-2 font-semibold">Camera</legend>

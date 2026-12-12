@@ -4,8 +4,13 @@ import CLIPS from './chiragClips.json';
 
 export type AnimState = 'idle' | 'walk' | 'jog' | 'run' | 'sprint' | 'start' | 'stop' | 'turn' | 'jump' | 'fall' | 'land' | 'sit';
 
-/** Gait speeds (m/s) are the clips' own measured ground speeds, so every gait plays at its natural cadence. */
-export const GAIT = { walk: CLIPS.walk.speed, jog: CLIPS.jog.speed, run: CLIPS.run.speed, sprint: CLIPS.sprint.speed };
+/** Gait speeds (m/s): every gait plays at its natural cadence at exactly this ground speed. */
+const MOCAP_GAIT = { walk: CLIPS.walk.speed, jog: CLIPS.jog.speed, run: CLIPS.run.speed, sprint: CLIPS.sprint.speed }; // source mocap root travel
+// AutoWalker method: planted ball-of-foot drift on Chirag's own rig (assets/blender/scripts/autowalker_speeds.py)
+const FOOT_GAIT = { walk: 1.046, jog: 2.561, run: 5.845, sprint: 8.831 };
+export const GAIT = { ...FOOT_GAIT };
+/** Trial switch (Settings → AutoWalker gait); swaps the speeds in place so every reader sees them next frame. */
+export const setGait = (autoWalker: boolean) => Object.assign(GAIT, autoWalker ? FOOT_GAIT : MOCAP_GAIT);
 
 export const HOME = {
   chair: new THREE.Vector3(30, 0, 90.6), // seated at the desk, facing the south wall (+Z)

@@ -9,7 +9,7 @@ import { useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
 import { useGLTF } from '@react-three/drei';
-import { runtime, STAND_RATE } from './runtime';
+import { runtime, STAND_RATE, GAIT } from './runtime';
 import { boxing, type PunchClip } from '../systems/boxing';
 import CLIPS from './chiragClips.json';
 
@@ -18,7 +18,7 @@ useGLTF.preload(CHARACTER_URL);
 
 type ClipName = keyof typeof CLIPS;
 const LOCO = ['walk', 'jog', 'run', 'sprint'] as const;   // ordered by speed; each is its own gait
-const STRIDE = Object.fromEntries(LOCO.map(n => [n, CLIPS[n].speed * CLIPS[n].seconds])) as Record<(typeof LOCO)[number], number>;
+const stride = (n: (typeof LOCO)[number]) => GAIT[n] * CLIPS[n].seconds; // metres per cycle
 const SEAT_DROP = -0.35; // the chair seat is lower than standing hip height
 
 /** Hair-like cards render as alpha cut-outs (no sorting flicker); glasses stay truly transparent. */
@@ -208,15 +208,15 @@ export default function CharacterGLB() {
       const ground = (1 - airW) * (1 - landW);
       const turnW = runtime.turningInPlace && v < 0.4 ? 1 - smooth(0.15, 0.4, v) : 0;
       // each gait plays pure around its own speed; neighbours cross-fade only in the gap between them
-      const W = CLIPS.walk.speed;
+      const W = GAIT.walk;
       const gw: Record<(typeof LOCO)[number], number> = { walk: 0, jog: 0, run: 0, sprint: 0 };
       let wi = 0;
       if (v <= W * 1.25) { gw.walk = smooth(0, W * 0.75, v); wi = 1 - gw.walk; }
       else {
         for (let i = 0; i < LOCO.length - 1; i++) {
           const a = LOCO[i], b = LOCO[i + 1];
-          const lo = CLIPS[a].speed * 1.1, hi = CLIPS[b].speed * 0.92;
-          if (v <= CLIPS[b].speed || i === LOCO.length - 2) {
+          const lo = GAIT[a] * 1.1, hi = GAIT[b] * 0.92;
+          if (v <= GAIT[b] || i === LOCO.length - 2) {
             const t = smooth(lo, hi, v);
             gw[a] = 1 - t; gw[b] = t;
             break;
@@ -230,8 +230,8 @@ export default function CharacterGLB() {
 
       // distance-driven phase: stride length is blended with the same weights → no foot sliding
       const moving = LOCO.reduce((acc, n) => acc + gw[n], 0);
-      const stride = moving > 1e-3 ? LOCO.reduce((acc, n) => acc + gw[n] * STRIDE[n], 0) / moving : STRIDE.walk;
-      s.phase = (s.phase + (runtime.speed * dt) / stride) % 1;   // true distance travelled
+      const strideNow = moving > 1e-3 ? LOCO.reduce((acc, n) => acc + gw[n] * stride(n), 0) / moving : stride('walk');
+      s.phase = (s.phase + (runtime.speed * dt) / strideNow) % 1;   // true distance travelled
     }
 
     // ---- smooth every weight (no pops), then set clip times

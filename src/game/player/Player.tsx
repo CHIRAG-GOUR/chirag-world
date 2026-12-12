@@ -7,11 +7,11 @@ import { useKeyboardControls } from '@react-three/drei';
 import { RigidBody, CapsuleCollider, useRapier, type RapierRigidBody } from '@react-three/rapier';
 import type { Collider, KinematicCharacterController } from '@dimforge/rapier3d-compat';
 import CharacterModel from './CharacterGLB';
-import { runtime, SPAWN, HOME, GAIT, STAND_RATE, ride } from './runtime';
+import { runtime, SPAWN, HOME, GAIT, STAND_RATE, ride, setGait } from './runtime';
 import { boxing, BAG, RANGE } from '../systems/boxing';
 import CLIPS from './chiragClips.json';
 import { touch } from './touch';
-import { useSession } from '../state/stores';
+import { useSession, useSettings } from '../state/stores';
 
 export const CAPSULE = { halfHeight: 0.55, radius: 0.42 };
 const FEET = CAPSULE.halfHeight + CAPSULE.radius;
@@ -48,6 +48,8 @@ export default function Player() {
     return () => { controllerRef.current = null; world.removeCharacterController(c); };
   }, [world]);
 
+  const autoWalker = useSettings(st => st.autoWalker);
+  useEffect(() => { setGait(autoWalker); }, [autoWalker]);
   const state = useRef({ vel: new THREE.Vector3(), speed: 0, runHeld: 0, vy: 0, coyote: 0, buffer: 0, jumpHeld: false, airTime: 0 });
 
   // CapsLock flips the default gait to running; mirrors the OS caps state so it never gets out of sync

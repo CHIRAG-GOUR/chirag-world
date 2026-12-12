@@ -65,6 +65,7 @@ type SettingsState = {
   skipIntro: boolean;
   minimap: boolean;
   cameraMode: CameraMode;
+  autoWalker: boolean; // trial: gait speeds measured AutoWalker-style from the planted foot
   set: (patch: Partial<Omit<SettingsState, 'set'>>) => void;
 };
 
@@ -82,6 +83,7 @@ export const useSettings = create<SettingsState>()(
       skipIntro: false,
       minimap: true,
       cameraMode: 'third',
+      autoWalker: true,
       set: (patch) => set(patch),
     }),
     {
