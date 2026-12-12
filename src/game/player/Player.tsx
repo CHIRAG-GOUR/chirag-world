@@ -18,7 +18,7 @@ const FEET = CAPSULE.halfHeight + CAPSULE.radius;
 
 // Human numbers: a jog is reached in ~0.6 s, a sprint in ~1.1 s, a stop takes ~0.4 s; a standing jump clears ~0.6 m.
 const TUNING = {
-  accel: 5.2, sprintAccel: 4.6, decel: 7.5, airControl: 0.25,
+  accel: 5.2, sprintAccel: 7.5, decel: 7.5, airControl: 0.25, // brisk run push-off: walk → run crossed in ~0.6 s
   gravity: -20, jump: 5.0, coyote: 0.12, buffer: 0.12, maxFall: -40,
   turnStill: 6.5, turnWalk: 7.5, turnSprint: 3.2, // max facing turn rate, rad/s
   pivotAngle: 1.15, // input this far behind (rad) from a standstill = turn on the spot first
@@ -148,13 +148,12 @@ export default function Player() {
     const wishZ = -Math.sin(yaw) * ix - Math.cos(yaw) * -iz;
     const sprint = k.sprint || touch.sprint;
     const touching = Math.hypot(touch.move.x, touch.move.y) > 0.05;
-    // gait: W = relaxed walk, Shift = run (CapsLock flips the default), Shift held ~1.5 s = sprint;
+    // gait: W = relaxed walk, Shift = run (CapsLock flips the default), Shift held ~4 s = sprint;
     // on touch a half-pushed stick walks, a full push runs, the edge sprints
-    // Shift: jog, keep holding ~1.5 s: run, ~4 s: sprint (CapsLock flips walk/jog as the default)
     s.runHeld = sprint && mag > 0.05 ? s.runHeld + dt : 0;
     const running = sprint !== runtime.walkMode;
-    let gait = !running ? GAIT.walk : s.runHeld > 4 ? GAIT.sprint : s.runHeld > 1.5 ? GAIT.run : GAIT.jog;
-    if (touching) gait = touch.sprint ? GAIT.run : mag < 0.6 ? GAIT.walk * Math.max(0.4, mag / 0.6) : GAIT.jog;
+    let gait = !running ? GAIT.walk : s.runHeld > 4 ? GAIT.sprint : GAIT.run;
+    if (touching) gait = touch.sprint ? GAIT.run : mag < 0.6 ? GAIT.walk * Math.max(0.4, mag / 0.6) : GAIT.run;
     const grounded = runtime.grounded;
 
     // ---- facing: the body turns toward where he is going; he never slides sideways

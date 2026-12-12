@@ -17,7 +17,8 @@ export const CHARACTER_URL = '/models/chirag.glb';
 useGLTF.preload(CHARACTER_URL);
 
 type ClipName = keyof typeof CLIPS;
-const LOCO = ['walk', 'jog', 'run', 'sprint'] as const;   // ordered by speed; each is its own gait
+// ordered by speed, all mocap; the procedural 'jog' clip looked awkward at mid pace, so walk cross-fades straight into run
+const LOCO = ['walk', 'run', 'sprint'] as const;
 const stride = (n: (typeof LOCO)[number]) => GAIT[n] * CLIPS[n].seconds; // metres per cycle
 const SEAT_DROP = -0.35; // the chair seat is lower than standing hip height
 
@@ -111,7 +112,7 @@ export default function CharacterGLB() {
         return out;
       };
       const ref = signal('walk');
-      for (const name of ['jog', 'run', 'sprint'] as const) {
+      for (const name of ['run', 'sprint'] as const) {
         const sig = signal(name);
         if (!ref || !sig) continue;
         let best = 0, bestScore = -Infinity;
@@ -209,7 +210,7 @@ export default function CharacterGLB() {
       const turnW = runtime.turningInPlace && v < 0.4 ? 1 - smooth(0.15, 0.4, v) : 0;
       // each gait plays pure around its own speed; neighbours cross-fade only in the gap between them
       const W = GAIT.walk;
-      const gw: Record<(typeof LOCO)[number], number> = { walk: 0, jog: 0, run: 0, sprint: 0 };
+      const gw: Record<(typeof LOCO)[number], number> = { walk: 0, run: 0, sprint: 0 };
       let wi = 0;
       if (v <= W * 1.25) { gw.walk = smooth(0, W * 0.75, v); wi = 1 - gw.walk; }
       else {

@@ -176,7 +176,8 @@ function Ground() {
       <mesh geometry={parks} material={M.grass} receiveShadow />
       <mesh geometry={markings} material={M.paintDecal} />
       {/* far landscape beyond the city edge */}
-      <mesh rotation-x={-Math.PI / 2} position-y={-0.05} material={M.grass} receiveShadow>
+      {/* well below the asphalt where they overlap at the corners, so distant ground never z-fights */}
+      <mesh rotation-x={-Math.PI / 2} position-y={-0.15} material={M.grass} receiveShadow>
         <ringGeometry args={[CITY_HALF + 25, 1400, 64, 1]} />
       </mesh>
       <RigidBody type="fixed" colliders={false}>

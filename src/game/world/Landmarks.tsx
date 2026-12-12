@@ -2,9 +2,9 @@
 // District landmarks: Project Museum, Developer towers, Career walk, Product case studies, Innovation Lab
 // domes and the Skyline tower. Positions come from data/exhibits.ts, words from data/portfolio.ts.
 // Each district mounts only once the player (or car) gets within ~190 m, so its textures load on approach.
-import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import * as THREE from 'three';
-import { useFrame } from '@react-three/fiber';
+import { useFrame, useThree } from '@react-three/fiber';
 import { Text, useTexture, useVideoTexture } from '@react-three/drei';
 import { RigidBody, CuboidCollider } from '@react-three/rapier';
 import { useMaterials } from './materials';
@@ -14,6 +14,7 @@ import { exhibits, type Exhibit } from '../data/exhibits';
 import { career, projects, skills, type Project } from '../data/portfolio';
 import { districts, type DistrictId } from '../data/world';
 import { runtime, ride } from '../player/runtime';
+import { useSession } from '../state/stores';
 
 const KIND_COLOR: Record<Project['kind'], string> = {
   dashboard: '#30507a', learning: '#2f5d3a', mobile: '#7a3e6b', ai: '#c75b2a', automation: '#d9a62e', '3d': '#1f4e5f', web: '#6b7a2e',
@@ -28,16 +29,42 @@ function heroImage(p: Project) {
 const of = (d: DistrictId) => exhibits.filter(e => e.district === d);
 
 /** Mount children once the player or the car comes within r of (x, z), then keep them. */
-function Near({ x, z, r = 190, children }: { x: number; z: number; r?: number; children: React.ReactNode }) {
+/**
+ * District content mounts early, one district at a time after play starts (or at once when you get close),
+ * and has its shaders and textures prepared while hidden, so nothing compiles mid-drive. Shown within r.
+ */
+function Near({ x, z, r = 190, delay, children }: { x: number; z: number; r?: number; delay: number; children: React.ReactNode }) {
   const [on, setOn] = useState(false);
-  const t = useRef(1);
+  const t = useRef(1), clock = useRef(0), group = useRef<THREE.Group>(null);
+  const playing = useSession(s => s.phase === 'playing');
   useFrame((_, dt) => {
-    if (on || (t.current += dt) < 0.5) return;
+    if (playing) clock.current += dt;
+    if ((t.current += dt) < 0.5) return;
     t.current = 0;
     const p = runtime.viewer ?? (runtime.driving ? ride().position : runtime.position);
-    if (Math.hypot(p.x - x, p.z - z) < r) setOn(true);
+    const close = Math.hypot(p.x - x, p.z - z) < r;
+    if (!on && (close || clock.current > delay)) setOn(true);
+    if (group.current) group.current.visible = close;
   });
-  return on ? <>{children}</> : null;
+  return on ? <Suspense fallback={null}><group ref={group} visible={false}>{children}<Prewarm targetRef={group} /></group></Suspense> : null;
+}
+
+/** Runs once the (possibly suspended) content has committed: upload its textures and compile its shaders now. */
+function Prewarm({ targetRef }: { targetRef: RefObject<THREE.Group | null> }) {
+  const { gl, camera } = useThree();
+  useEffect(() => {
+    const g = targetRef.current;
+    if (!g) return;
+    g.traverse(o => {
+      const m = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined;
+      if (m?.map && !(m.map.image instanceof HTMLVideoElement)) gl.initTexture(m.map);
+    });
+    const shown = g.visible;
+    g.visible = true; // compile() gathers visible objects synchronously, then finishes off the main thread
+    gl.compileAsync(g, camera).catch(() => {});
+    g.visible = shown;
+  }, [targetRef, gl, camera]);
+  return null;
 }
 
 /** An image fitted inside w × h, drawn unlit so it reads like a screen. */
@@ -296,7 +323,8 @@ function Skyline() {
 
 export default function Landmarks() {
   const center = (id: DistrictId) => districts.find(d => d.id === id)!.center;
-  const at = (id: DistrictId, node: React.ReactNode, r?: number) => { const [x, z] = center(id); return <Near key={id} x={x} z={z} r={r}>{node}</Near>; };
+  let n = 0; // stagger the early mounts ~1.5 s apart
+  const at = (id: DistrictId, node: React.ReactNode, r?: number) => { const [x, z] = center(id); return <Near key={id} x={x} z={z} r={r} delay={4 + 1.5 * n++}>{node}</Near>; };
   return (
     <group>
       {at('museum', <Museum />)}

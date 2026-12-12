@@ -173,7 +173,7 @@ export default function Hud() {
       {/* bottom-left: controls hint */}
       {hint && !live.driving ? (
         <div className="panel absolute bottom-4 left-4 hidden gap-3 px-3 py-2 text-xs text-ink-2 md:flex pointer-coarse:hidden">
-          {[['WASD', 'move'], ['Shift', 'jog (hold: run, sprint)'], ['Caps', 'always jog'], ['Space', 'jump'], ['E', 'interact'], ['F', 'car / bike'], ['Tab', 'map'], ['C', 'camera']].map(([k, v]) => (
+          {[['WASD', 'move'], ['Shift', 'run (hold: sprint)'], ['Caps', 'always run'], ['Space', 'jump'], ['E', 'interact'], ['F', 'car / bike'], ['Tab', 'map'], ['C', 'camera']].map(([k, v]) => (
             <span key={k} className="flex items-center gap-1.5"><span className="kbd">{k}</span>{v}</span>
           ))}
         </div>
