@@ -1,9 +1,9 @@
 'use client';
 // The 3D scene: renderer, physics world, city, player, camera and frame systems.
-import { Suspense, useEffect } from 'react';
+import { Suspense, useEffect, useRef } from 'react';
 import * as THREE from 'three';
 import { Canvas, useThree } from '@react-three/fiber';
-import { KeyboardControls } from '@react-three/drei';
+import { KeyboardControls, PerformanceMonitor } from '@react-three/drei';
 import { Physics } from '@react-three/rapier';
 import City from './world/City';
 import Plaza from './world/Plaza';
@@ -18,7 +18,7 @@ import Player from './player/Player';
 import CameraRig from './camera/CameraRig';
 import { InteractionSystem, IntroCamera } from './systems/Systems';
 import { useSession, useSettings } from './state/stores';
-import { qualities } from './data/world';
+import { qualities, QUALITY_ORDER } from './data/world';
 import { runtime } from './player/runtime';
 
 const keyMap = [
@@ -43,15 +43,43 @@ function RendererSettings() {
   return null;
 }
 
+/** Compile every shader before the intro starts, so the first seconds of play don't hitch. */
 function Ready() {
+  const get = useThree(s => s.get);
   useEffect(() => {
-    if (useSession.getState().phase === 'loading') useSession.getState().setPhase('intro');
-  }, []);
+    const { gl, scene, camera } = get();
+    const go = () => { if (useSession.getState().phase === 'loading') useSession.getState().setPhase('intro'); };
+    gl.compileAsync(scene, camera).then(go, go);
+  }, [get]);
   return null;
+}
+
+/** Steps quality down one level when the frame rate stays low (unless the player chose a level by hand). */
+function AutoQuality() {
+  const calm = useRef(0); // ignore readings until this time: just after a change or a hidden tab
+  useEffect(() => {
+    const onVis = () => { calm.current = performance.now() + 4000; };
+    document.addEventListener('visibilitychange', onVis);
+    return () => document.removeEventListener('visibilitychange', onVis);
+  }, []);
+  return (
+    <PerformanceMonitor
+      bounds={() => [34, 1000]}
+      flipflops={Infinity}
+      onDecline={() => {
+        const s = useSettings.getState();
+        const i = QUALITY_ORDER.indexOf(s.quality);
+        if (!s.autoQuality || i <= 0 || document.hidden || performance.now() < calm.current) return;
+        calm.current = performance.now() + 6000;
+        s.set({ quality: QUALITY_ORDER[i - 1] });
+      }}
+    />
+  );
 }
 
 export default function Experience() {
   const q = qualities[useSettings(s => s.quality)];
+  const phase = useSession(st => st.phase);
   return (
     <KeyboardControls map={keyMap}>
       <Canvas
@@ -62,6 +90,7 @@ export default function Experience() {
         style={{ position: 'fixed', inset: 0 }}
       >
         <RendererSettings />
+        {phase !== 'loading' && <AutoQuality />}
         <Lighting />
         <Suspense fallback={null}>
           {/* one physics step per rendered frame: kinematic car/player and the camera always agree (no judder) */}

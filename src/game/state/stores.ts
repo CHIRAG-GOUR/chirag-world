@@ -55,6 +55,7 @@ export const useSession = create<SessionState>((set) => ({
 export type CameraMode = 'third' | 'cinematic';
 type SettingsState = {
   quality: QualityId;
+  autoQuality: boolean; // false once the player picks a quality by hand
   sensitivity: number; // 0.2 .. 2
   invertY: boolean;
   volume: number; // 0..1
@@ -71,6 +72,7 @@ export const useSettings = create<SettingsState>()(
   persist(
     (set) => ({
       quality: detectQuality(),
+      autoQuality: true,
       sensitivity: 1,
       invertY: false,
       volume: 0.6,
@@ -82,7 +84,15 @@ export const useSettings = create<SettingsState>()(
       cameraMode: 'third',
       set: (patch) => set(patch),
     }),
-    { name: 'chirag-world:settings', version: 1, storage: createJSONStorage(() => safeStorage) },
+    {
+      name: 'chirag-world:settings',
+      version: 2,
+      storage: createJSONStorage(() => safeStorage),
+      // auto quality is re-detected every visit (one slow session must not stick); a hand-picked level is kept
+      partialize: (s) => (s.autoQuality ? { ...s, quality: undefined } : s),
+      // v1 saved 'high' on every laptop: re-detect once with the GPU-aware check
+      migrate: (old) => ({ ...(old as object), quality: detectQuality(), autoQuality: true }) as SettingsState,
+    },
   ),
 );
 

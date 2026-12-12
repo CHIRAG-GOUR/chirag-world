@@ -261,10 +261,10 @@ function SettingsContent() {
         <legend className="mb-2 font-semibold">Graphics quality</legend>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
           {(Object.keys(qualities) as QualityId[]).map(q => (
-            <button key={q} onClick={() => s.set({ quality: q })} className={`btn justify-center ${s.quality === q ? 'btn-primary' : ''}`}>{qualities[q].label}</button>
+            <button key={q} onClick={() => s.set({ quality: q, autoQuality: false })} className={`btn justify-center ${s.quality === q ? 'btn-primary' : ''}`}>{qualities[q].label}</button>
           ))}
         </div>
-        <p className="mt-1 text-xs text-ink-2">Changes resolution, shadows, ambient occlusion, bloom, draw distance and tree density.</p>
+        <p className="mt-1 text-xs text-ink-2">Changes resolution, shadows, ambient occlusion, bloom, draw distance and tree density. Picking one turns off automatic quality.</p>
       </fieldset>
       <label className="flex items-center justify-between gap-4">Volume
         <input type="range" min={0} max={1} step={0.05} value={s.volume} onChange={e => s.set({ volume: +e.target.value })} className="w-48 accent-[#c2410c]" />

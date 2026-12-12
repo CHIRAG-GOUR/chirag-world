@@ -4,6 +4,7 @@
 // music video, speakers, headphones, coffee, phone, floating shelf with plants + clock, curtains and an ergonomic chair. Original design.
 import { Suspense, useMemo, useRef } from 'react';
 import * as THREE from 'three';
+import { useSettings } from '../state/stores';
 import { useFrame } from '@react-three/fiber';
 import { RoundedBox, Text, useVideoTexture } from '@react-three/drei';
 import { FONT_UI } from './Plaza';
@@ -183,6 +184,7 @@ function Keyboard({ position }: { position: [number, number, number] }) {
 
 /** Matte-black architect desk lamp, warm head angled down at the keyboard. */
 function DeskLamp({ position }: { position: [number, number, number] }) {
+  const rich = useSettings(st => st.quality === 'high' || st.quality === 'ultra');
   const black = useMemo(() => new THREE.MeshStandardMaterial({ color: '#1b1c20', roughness: 0.45, metalness: 0.5 }), []);
   return (
     <group position={position} rotation-y={2.3}>
@@ -194,7 +196,7 @@ function DeskLamp({ position }: { position: [number, number, number] }) {
         <mesh material={black} castShadow><cylinderGeometry args={[0.035, 0.075, 0.12, 24, 1, true]} /></mesh>
         <mesh position={[0, -0.045, 0]}><circleGeometry args={[0.06, 20]} /><meshStandardMaterial color="#fff6e0" emissive="#ffd9a0" emissiveIntensity={3} toneMapped={false} side={THREE.DoubleSide} /></mesh>
       </group>
-      <pointLight position={[0, 0.38, 0.27]} intensity={1.6} distance={1.6} decay={2} color="#ffd6a0" />
+      {rich && <pointLight position={[0, 0.38, 0.27]} intensity={1.6} distance={1.6} decay={2} color="#ffd6a0" />}
     </group>
   );
 }
@@ -264,7 +266,6 @@ export default function DeskSetup({ screen }: { screen: THREE.Texture }) {
       {[-0.5, 0.5].map(x => <mesh key={x} position={[DESK.x + x, top + 0.17, DESK.z + 0.24]} material={base}><boxGeometry args={[0.04, 0.3, 0.26]} /></mesh>)}
       {/* RGB strip under the riser lighting the desk */}
       <mesh position={[DESK.x, top + 0.312, DESK.z + 0.12]}><boxGeometry args={[1.05, 0.006, 0.01]} /><meshStandardMaterial color="#111" emissive="#7c5cff" emissiveIntensity={3} toneMapped={false} /></mesh>
-      <pointLight position={[DESK.x, top + 0.25, DESK.z + 0.05]} intensity={0.9} distance={1.2} decay={2} color="#9b7bff" />
       <group position={[DESK.x, top + 0.705, DESK.z + 0.3]}>
         <RoundedBox args={[1.12, 0.65, 0.04]} radius={0.012}><meshStandardMaterial color="#111214" roughness={0.35} metalness={0.4} /></RoundedBox>
         <Suspense fallback={null}><TvScreen /></Suspense>
@@ -288,10 +289,9 @@ export default function DeskSetup({ screen }: { screen: THREE.Texture }) {
       {/* desk mat, laptop, mouse, phone, coffee */}
       <RoundedBox args={[0.9, 0.006, 0.4]} radius={0.003} position={[DESK.x + 0.05, top + 0.038, DESK.z - 0.18]}><meshStandardMaterial color="#1c1d20" roughness={0.9} /></RoundedBox>
       {/* laptop up on a stand behind an external keyboard, lid open, the code screen facing the chair */}
-      <group position={[DESK.x + 0.42, top + 0.035, DESK.z - 0.1]} rotation-y={0.4}>
+      <group position={[DESK.x, top + 0.035, DESK.z - 0.12]}>
         <LaptopStand angle={0.32} />
         <group position={[0, Math.sin(0.32) * 0.27 / 2 + 0.03, 0]} rotation-x={-0.32}><OmenLaptop screen={screen} position={[0, 0, 0]} lid={0.5} /></group>
-        <pointLight position={[0, 0.25, -0.25]} intensity={0.8} distance={1.1} decay={2} color="#9fc3ff" />
       </group>
       <Keyboard position={[DESK.x, top + 0.045, DESK.z - 0.33]} />
       <DeskLamp position={[DESK.x - 0.66, top + 0.048, DESK.z + 0.28]} />

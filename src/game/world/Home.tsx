@@ -3,6 +3,7 @@
 // The posters are Chirag's own wallpaper picks (public/posters); the figures are original.
 import { Suspense, useMemo } from 'react';
 import * as THREE from 'three';
+import { useSettings } from '../state/stores';
 import { useFrame } from '@react-three/fiber';
 import { RoundedBox, Text, useTexture } from '@react-three/drei';
 import { RigidBody, CuboidCollider } from '@react-three/rapier';
@@ -191,6 +192,7 @@ function plankFloor() {
 
 export default function Home() {
   const M = useMaterials();
+  const rich = useSettings(st => st.quality === 'high' || st.quality === 'ultra');
   const fabric = useMemo(() => new THREE.MeshStandardMaterial({ color: '#4a5563', roughness: 0.95 }), []);
   const cushion = useMemo(() => new THREE.MeshStandardMaterial({ color: '#566273', roughness: 0.95 }), []);
   const cladding = useMemo(() => new THREE.MeshStandardMaterial({ color: '#efe8da', roughness: 0.85 }), []);
@@ -257,7 +259,8 @@ export default function Home() {
         <mesh key={i} position={[x, y, z]} rotation-y={r} material={ledMat}><boxGeometry args={[len, 0.04, 0.04]} /></mesh>
       ))}
       <pointLight position={[29.5, 3.0, 88.6]} intensity={7} distance={10} decay={2} color="#ffcf9a" castShadow={false} />
-      <pointLight position={[26, 2.6, 84]} intensity={4} distance={9} decay={2} color="#8fb4ff" />
+      {/* every point light is paid for by every lit pixel in the city, so the fill light is High/Ultra only */}
+      {rich && <pointLight position={[26, 2.6, 84]} intensity={4} distance={9} decay={2} color="#8fb4ff" />}
 
       {screen ? <DeskSetup screen={screen.t} /> : null}
       <CodeTyping />
@@ -268,7 +271,6 @@ export default function Home() {
 
       {/* lit display shelves with anime figurines on the east wall */}
       <mesh position={[E - 0.012, 1.5, 87.6]} rotation-y={-Math.PI / 2}><planeGeometry args={[2.6, 1.25]} /><meshStandardMaterial color="#141416" roughness={0.8} /></mesh>
-      <pointLight position={[X1 - 0.75, 1.65, 87.6]} intensity={1.6} distance={2.6} decay={2} color="#ffe3b0" />
       {[1.2, 1.75].map((y, row) => (
         <group key={y} position={[X1 - 0.35, y, 87.6]}>
           <mesh material={timber} castShadow><boxGeometry args={[0.36, 0.04, 2.4]} /></mesh>
@@ -335,7 +337,6 @@ export default function Home() {
           <mesh position={[0, 0, -0.051]}><planeGeometry args={[0.09, 0.22]} /><meshStandardMaterial color="#fff3d6" emissive="#ffc978" emissiveIntensity={2.4} toneMapped={false} side={THREE.DoubleSide} /></mesh>
         </group>
       ))}
-      <pointLight position={[(DOOR.x0 + DOOR.x1) / 2, 2.5, Z0 - 0.7]} intensity={3} distance={5} decay={2} color="#ffcf8a" />
       <mesh position={[(DOOR.x0 + DOOR.x1) / 2, 0.27, Z0 - 0.45]} material={stone} receiveShadow><boxGeometry args={[2.8, 0.06, 0.9]} /></mesh>
       <mesh position={[(DOOR.x0 + DOOR.x1) / 2, 0.305, Z0 - 0.45]}><boxGeometry args={[1.2, 0.012, 0.6]} /><meshStandardMaterial color="#3a2a20" roughness={1} /></mesh>
 

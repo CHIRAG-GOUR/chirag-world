@@ -58,17 +58,33 @@ export type Quality = {
 export const qualities: Record<QualityId, Quality> = {
   low: { id: 'low', label: 'Low', dpr: 0.75, shadows: 0, ao: 'off', bloom: false, smaa: false, drawDistance: 220, vegetation: 0.35 },
   medium: { id: 'medium', label: 'Medium', dpr: 1, shadows: 1024, ao: 'half', bloom: false, smaa: true, drawDistance: 320, vegetation: 0.6 },
-  high: { id: 'high', label: 'High', dpr: 1.5, shadows: 2048, ao: 'full', bloom: true, smaa: true, drawDistance: 450, vegetation: 1 },
+  high: { id: 'high', label: 'High', dpr: 1.5, shadows: 2048, ao: 'half', bloom: true, smaa: true, drawDistance: 450, vegetation: 1 },
   ultra: { id: 'ultra', label: 'Ultra', dpr: 2, shadows: 4096, ao: 'ultra', bloom: true, smaa: true, drawDistance: 600, vegetation: 1 },
 };
 
-/** Pick a sensible default from device signals; the player can override in Settings. */
+/** GPU name from WebGL (unmasked where the browser allows it); '' when WebGL is unavailable. */
+function gpuName(): string {
+  try {
+    const gl = document.createElement('canvas').getContext('webgl');
+    if (!gl) return '';
+    const ext = gl.getExtension('WEBGL_debug_renderer_info');
+    const name = String(gl.getParameter(ext ? ext.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
+    gl.getExtension('WEBGL_lose_context')?.loseContext();
+    return name;
+  } catch { return ''; }
+}
+
+/** Pick a sensible default from device signals; the player can override in Settings and AutoQuality steps down on slow frames. */
 export function detectQuality(): QualityId {
-  if (typeof navigator === 'undefined') return 'high';
+  if (typeof navigator === 'undefined') return 'medium';
   const touch = typeof window !== 'undefined' && matchMedia('(pointer: coarse)').matches;
   const mem = (navigator as Navigator & { deviceMemory?: number }).deviceMemory ?? 8;
   const cores = navigator.hardwareConcurrency ?? 8;
-  if (touch || mem <= 2 || cores <= 2) return 'low';
+  const gpu = gpuName();
+  if (touch || mem <= 2 || cores <= 2 || /swiftshader|llvmpipe|software|basic render/i.test(gpu)) return 'low';
   if (mem <= 4 || cores <= 4) return 'medium';
-  return 'high';
+  // only dedicated GPUs (and Apple silicon) get High; integrated laptop graphics start on Medium
+  return /nvidia|geforce|quadro|radeon (rx|pro)|\brx ?\d{3,4}|arc\(|apple m\d|apple gpu/i.test(gpu) ? 'high' : 'medium';
 }
+
+export const QUALITY_ORDER: QualityId[] = ['low', 'medium', 'high', 'ultra'];

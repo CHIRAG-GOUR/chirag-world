@@ -292,7 +292,8 @@ def bake_seated(arm):
                     for seg, ang in (("01", 0.9), ("02", 1.0), ("03", 0.7)):
                         _bend(arm, f"{fin}_{seg}_{s}", Vector((1, 0, 0)), ang)
                 _bend(arm, f"thumb_02_{s}", Vector((1, 0, 0)), 0.5)
-        _bend(arm, "head", Vector((1, 0, 0)), -0.12 if name == "sit" else 0.2 if name.startswith("ride") else 0.05)
+        # sit: eyes down on the laptop screen in front of him (not the TV above it)
+        _bend(arm, "head", Vector((1, 0, 0)), -0.32 if name == "sit" else 0.2 if name.startswith("ride") else 0.05)
         if name == "sit":
             out[name] = _key_typing(arm, name)
         else:
