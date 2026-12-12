@@ -103,10 +103,10 @@ export function PostFX() {
       ) : <></>}
       {q.bloom ? <Bloom intensity={0.22} luminanceThreshold={1.1} luminanceSmoothing={0.2} mipmapBlur /> : <></>}
       <ToneMapping mode={ToneMappingMode.ACES_FILMIC} />
-      {/* ACES flattens colour: win back saturation and a little punch */}
-      <HueSaturation saturation={0.22} />
-      <BrightnessContrast brightness={-0.02} contrast={0.12} />
-      <Vignette offset={0.35} darkness={0.22} />
+      {/* ACES flattens colour: win back a little saturation, keep contrast gentle (softer shadows, natural skin) */}
+      <HueSaturation saturation={0.1} />
+      <BrightnessContrast brightness={0.015} contrast={0.04} />
+      <Vignette offset={0.4} darkness={0.14} />
       {q.smaa ? <SMAA /> : <></>}
     </EffectComposer>
   );

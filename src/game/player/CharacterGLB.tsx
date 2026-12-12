@@ -37,8 +37,12 @@ function tuneMaterial(m: THREE.MeshStandardMaterial) {
     m.transparent = false;
     m.side = THIN.has(m.name) ? THREE.DoubleSide : THREE.FrontSide;
   }
-  // lighter skin: offsets the city colour grade's saturation boost (tints the texture, >1 brightens)
-  if (m.name === 'M_ChiragSkin') m.color.setRGB(1.22, 1.17, 1.15);
+  // fair skin: lifts the texture (>1 brightens), a touch less in red so it doesn't read as tan
+  if (m.name === 'M_ChiragSkin') {
+    m.color.setRGB(1.3, 1.27, 1.26);
+    // faint self-light from the skin texture (stand-in for subsurface scattering): stays fair in shade too
+    m.emissiveMap = m.map; m.emissive.setRGB(0.2, 0.18, 0.17);
+  }
   m.needsUpdate = true;
 }
 
